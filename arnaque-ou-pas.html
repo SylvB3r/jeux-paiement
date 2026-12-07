@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Mini-jeu pédagogique : repérer les arnaques (phishing) dans des SMS, e-mails et pages de paiement.">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex"><title>Arnaque ou pas ?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Charte Monétique 2023 : Performance Violet #2C0A64, Cheerful Orange #FF8C50, Confidence Blue #6864E7, Security Gray #E6E6F4, White. Police Urbanist. */
+:root{--violet:#2C0A64;--blue:#6864E7;--orange:#FF8C50;--lilac:#D3D3F8;--gray:#E6E6F4;--bg:#F5F5FB;--text:#3A3350;--white:#FFFFFF;--orange-tint:#FFC6A8;--turquoise:#7FD3D8;--green:#8FD6B0}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:24px;background:var(--bg);color:var(--text);font-family:'Urbanist',Arial,sans-serif}button{font:inherit}
+.wrap{width:min(100%,1100px);margin:auto;padding:28px;border-radius:4px;background:var(--white);box-shadow:0 6px 24px rgba(44,10,100,.06)}
+.topbar-nav{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.back-portal{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:4px;background:var(--bg);color:var(--violet);font-size:.85rem;font-weight:700;text-decoration:none;border:1px solid var(--gray)}.back-portal:hover,.back-portal:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.eyebrow{margin:0 0 8px;color:var(--blue);font-size:.85rem;font-weight:600;letter-spacing:2px;text-transform:uppercase}
+h1{margin:0;color:var(--violet);font-size:clamp(2rem,4vw,3.2rem);font-weight:300;line-height:1.1}
+.intro p{max-width:830px;margin:12px 0 22px;font-size:1.02rem;line-height:1.45}.intro strong{color:var(--violet);font-weight:700}
+.panel,.game{min-width:0;padding:16px;border-radius:4px;background:var(--violet);color:var(--white)}
+.hud{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.game .hud{grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:10px}
+.stat{padding:9px 6px;border-radius:2px;background:rgba(255,255,255,.08);color:var(--lilac);font-size:.74rem;font-weight:600;text-align:center}
+.stat strong{display:block;margin-top:2px;color:var(--white);font-size:1.05rem;font-weight:700}.stat .danger{color:var(--orange)}
+.btn{padding:11px 20px;border:2px solid var(--orange);border-radius:2px;background:var(--orange);color:var(--violet);font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}
+.btn.ghost{background:transparent;color:var(--white);border-color:var(--lilac)}.btn:disabled{opacity:.4;cursor:default}
+.btn:hover:not(:disabled),.btn:focus-visible{outline:2px solid var(--white);outline-offset:2px}
+.tag{margin:0 0 5px;color:var(--orange);font-size:.72rem;font-weight:600;letter-spacing:2px;text-transform:uppercase}
+.overlay{position:fixed;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(44,10,100,.82)}.overlay[hidden]{display:none}
+.modal{width:min(100%,720px);max-height:94vh;overflow:auto;padding:28px;border:1px solid var(--blue);border-radius:4px;color:var(--white);background:var(--violet);text-align:center}
+.modal h2{margin:0 0 8px;color:var(--white);font-size:2rem;font-weight:300}.modal p{margin:0 0 10px;color:var(--lilac);line-height:1.5}.modal strong{color:var(--white)}
+.choices,.routes{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:16px}
+.choice,.route{padding:12px;border:0;border-top:6px solid var(--blue);border-radius:4px;background:var(--white);color:var(--text);text-align:left;cursor:pointer}
+.choice:hover,.choice:focus-visible,.route:hover,.route:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.choice b,.route b{display:block;color:var(--violet);font-size:.95rem;font-weight:700}.choice small,.route small{display:block;margin-top:3px;font-size:.78rem;line-height:1.35}
+.route[data-route=terminal]{border-top-color:var(--orange)}.route[data-route=apm]{border-top-color:var(--lilac)}
+.stats{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:10px 0}.stats span{padding:6px 10px;border-radius:2px;background:rgba(255,255,255,.08);color:var(--lilac);font-size:.86rem}.stats strong{color:var(--white)}
+.list{margin:12px 0 0;padding:0;list-style:none;text-align:left}.list li{margin:0 0 8px;padding:10px 12px;border-left:4px solid var(--blue);border-radius:2px;background:rgba(255,255,255,.08);color:var(--lilac);font-size:.9rem;line-height:1.4}
+.list li b{color:var(--white)}.list li.bad{border-left-color:var(--orange)}
+.toggle{display:inline-flex;align-items:center;gap:8px;margin-top:14px;color:var(--lilac);font-size:.88rem;cursor:pointer}.toggle input{width:18px;height:18px;accent-color:var(--orange)}
+.hint{margin-top:10px;color:var(--lilac);font-size:.82rem}
+.best{margin-top:6px;color:var(--orange);font-size:.85rem;font-weight:600}
+@media(max-width:600px){body{padding:10px}.wrap{padding:16px}.hud{grid-template-columns:repeat(2,1fr)}.game .hud{grid-template-columns:repeat(3,1fr)}.routes{grid-template-columns:1fr}.modal{padding:18px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<style>
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:20px;align-items:start}
+.mock{border-radius:6px;background:var(--white);color:#222;overflow:hidden;font-size:1rem;line-height:1.5}
+.mock .head{padding:10px 14px;background:var(--gray);color:var(--violet);font-size:.85rem}
+.mock .head small{display:block;color:var(--blue);font-size:.7rem;font-weight:700;letter-spacing:1px;text-transform:uppercase}
+.mock .body{padding:16px}
+.mock.sms .body{background:#F5F5FB}.mock.sms .bubble{display:inline-block;max-width:92%;padding:12px 14px;border-radius:14px 14px 14px 2px;background:var(--white);border:1px solid var(--gray)}
+.mock.web .head{display:flex;align-items:center;gap:8px;font-family:monospace;font-size:.85rem}
+.mock.call .body{font-style:italic}
+.part{padding:1px 2px;border-radius:2px;cursor:pointer;transition:background .15s}
+.part:hover,.part:focus-visible{background:rgba(104,100,231,.15);outline:none}
+.part.flag{background:var(--orange-tint);box-shadow:0 0 0 2px var(--orange)}
+.part.sus{background:var(--orange-tint);box-shadow:0 0 0 2px var(--orange)}.part.miss{background:#FFE7DA;outline:2px dashed var(--orange);text-decoration:underline wavy var(--orange)}
+.part.wrong{text-decoration:line-through;background:var(--lilac)}
+.part sup{color:var(--orange);font-weight:800}
+.btnline{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.btnline button{padding:14px;border:0;border-radius:4px;font-weight:700;cursor:pointer}.btnline .scam{background:var(--orange);color:var(--violet)}.btnline .safe{background:var(--green);color:var(--violet)}
+.btnline button:hover:not(:disabled),.btnline button:focus-visible{outline:3px solid var(--white);outline-offset:2px}.btnline button:disabled{opacity:.4;cursor:default}
+.res{margin-top:12px}.res[hidden]{display:none}.res h3{margin:0 0 6px;color:var(--white);font-size:1.2rem;font-weight:600}.res p{margin:0 0 8px;color:var(--lilac);line-height:1.45}
+.side{display:grid;gap:12px}.box{padding:16px;border-radius:4px;background:var(--bg)}.box h2{margin:0 0 8px;color:var(--violet);font-size:1.1rem;font-weight:600}.box p,.box li{margin:0 0 6px;font-size:.88rem;line-height:1.4}.box ul{margin:0;padding-left:18px}
+.found{color:var(--lilac);font-size:.85rem;margin:8px 0 0}
+@media(max-width:850px){.layout{grid-template-columns:1fr}}
+</style>
+</head><body>
+<main class="wrap">
+<div class="topbar-nav"><a class="back-portal" href="index.html">← Tous les jeux</a></div>
+<header class="intro"><p class="eyebrow">Mini-jeu sécurité</p><h1>Arnaque ou pas ?</h1>
+<p>Des pirates envoient de faux messages pour voler des codes ou des numéros de carte : c’est le <strong>phishing</strong> (hameçonnage). <strong>Clique sur les éléments suspects</strong> de chaque message, puis décide : arnaque ou message fiable ?</p></header>
+<section class="layout">
+<div class="panel">
+<div class="hud"><div class="stat">Message<strong id="n">—</strong></div><div class="stat">Score<strong id="score">0</strong></div><div class="stat">Indices trouvés<strong id="ind">0</strong></div><div class="stat">Bons verdicts<strong id="ver">0</strong></div></div>
+<p class="tag" id="ctx">Contexte</p>
+<div id="mock"></div>
+<p class="found" id="found">Indices marqués : 0</p>
+<div class="btnline"><button class="scam" id="bS">🎣 C’est une arnaque</button><button class="safe" id="bF">✓ C’est fiable</button></div>
+<div class="res" id="res" hidden></div>
+</div>
+<aside class="side">
+<div class="box"><h2>Les signes d’une arnaque</h2><ul><li>On te presse : « dans 24 h », « dernier avis »</li><li>Adresse ou lien bizarre (.info, .xyz, tirets, fautes)</li><li>On te demande un code, un mot de passe ou ta carte</li><li>Un cadeau trop beau pour être vrai</li><li>« Cher client » au lieu de ton nom</li><li>Des fautes d’orthographe</li></ul></div>
+<div class="box"><h2>La règle d’or</h2><p>Ta banque ne te demandera <b>jamais</b> ton code par SMS, e-mail ou téléphone. En cas de doute, ne clique pas : ouvre toi-même l’appli ou le site officiel.</p></div>
+</aside>
+</section>
+</main>
+<div class="overlay" id="overlay"><div class="modal" id="modal"></div></div>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id);
+// Marques fictives. Chaque partie : t texte, s suspect, w explication, br retour à la ligne après
+const S=[
+{type:'sms',ctx:'SMS reçu à 21 h 04',scam:true,head:{lbl:'De',t:'+33 7 56 48 21 09',s:true,w:'Un vrai transporteur n’écrit pas depuis un numéro de portable ordinaire.'},parts:[
+{t:'ColisExpress : '},{t:'votre colis est bloqué au dépôt.',s:true,w:'Ça crée l’inquiétude… surtout si tu n’attends aucun colis.'},{t:' Pour le livrer, '},{t:'réglez 1,99 € de frais',s:true,w:'Petit montant pour te faire donner ton numéro de carte complet.'},{t:' sur '},{t:'colisexpress-livraison.info/paye',s:true,w:'Le lien n’est pas le site officiel : tiret, extension .info.'},{t:' '},{t:'avant ce soir minuit.',s:true,w:'L’urgence t’empêche de réfléchir.'}],lesson:'Les faux SMS de colis sont parmi les arnaques les plus courantes.'},
+{type:'mail',ctx:'E-mail reçu ce matin',scam:true,head:{lbl:'De',t:'securite@banque-horizon-verif.com',s:true,w:'Le nom de domaine n’est pas celui de la banque : « -verif » a été ajouté.'},subject:'URGENT : votre compte va être suspendu',parts:[
+{t:'Cher client,',s:true,w:'Ta banque connaît ton nom.',br:1},{t:'Nous avons détecté une activité inhabituelle. '},{t:'Votre compte sera bloqué sous 24 h',s:true,w:'Menace et urgence : technique classique.'},{t:' si vous ne confirmez pas vos informations.',br:1},{t:'Veuiller',s:true,w:'Faute d’orthographe : « Veuillez ».'},{t:' '},{t:'cliquer ici et saisir votre identifiant et votre mot de passe.',s:true,w:'Une banque ne demande jamais ton mot de passe par e-mail.',br:1},{t:'Le service sécurité, Banque Horizon'}],lesson:'Si un message de « ta banque » t’inquiète, ouvre toi-même l’appli officielle sans cliquer sur le lien.'},
+{type:'sms',ctx:'Notification de l’appli bancaire, juste après un achat à la boulangerie',scam:false,head:{lbl:'De',t:'Banque Horizon (appli officielle)'},parts:[
+{t:'Paiement de 4,50 € chez Boulangerie Martin accepté.'},{t:' Si ce n’est pas vous, '},{t:'ouvrez votre application'},{t:' et faites opposition.'}],lesson:'Message fiable : il correspond à un achat que tu viens de faire, ne contient aucun lien et ne demande aucun code.'},
+{type:'web',ctx:'Page ouverte depuis une publicité sur un réseau social',scam:true,head:{lbl:'',t:'⚠ http://sneakers-promo-outlet.shop/paiement',s:true,w:'Pas de « https » ni de cadenas, et un nom de site bizarre.'},parts:[
+{t:'Baskets édition limitée : ',br:0},{t:'−80 % aujourd’hui seulement !',s:true,w:'Une réduction énorme et pressante : trop beau pour être vrai.',br:1},{t:'Plus que '},{t:'2 paires en stock',s:true,w:'Fausse rareté pour te pousser à payer vite.',br:1},{t:'Moyens de paiement : '},{t:'virement ou carte cadeau uniquement',s:true,w:'Pas de paiement par carte protégée : une fois l’argent envoyé, impossible de le récupérer.',br:1},{t:'Livraison offerte.'}],lesson:'Les faux sites refusent souvent la carte bancaire, car elle permet de contester un paiement.'},
+{type:'web',ctx:'Page de paiement d’une librairie où tu as l’habitude d’acheter',scam:false,head:{lbl:'',t:'🔒 https://www.librairie-dupont.fr/paiement'},parts:[
+{t:'Récapitulatif : 2 livres, 27,80 €',br:1},{t:'Paiement par carte bancaire',br:1},{t:'Vous allez peut-être devoir '},{t:'valider le paiement dans l’application de votre banque',w:'C’est le 3-D Secure : normal et utile.'},{t:' (3-D Secure).'}],lesson:'Page fiable : adresse habituelle en https, montant attendu, et la validation se fait dans l’appli de ta propre banque.'},
+{type:'call',ctx:'Appel téléphonique, vers 18 h',scam:true,head:{lbl:'Appelant',t:'« Service fraude de votre banque »',s:true,w:'N’importe qui peut prétendre appeler de ta banque, et même afficher un faux numéro.'},parts:[
+{t:'« Bonjour, '},{t:'un paiement de 849 € est en cours sur votre carte',s:true,w:'Faire peur pour que tu obéisses vite.'},{t:'. Pour l’annuler, '},{t:'dites-moi le code que vous allez recevoir par SMS',s:true,w:'Ce code sert justement à VALIDER un paiement : le donner, c’est payer le pirate.'},{t:'. '},{t:'Faites vite, sinon l’argent sera perdu.',s:true,w:'Urgence encore.'},{t:' »'}],lesson:'Ne donne jamais un code reçu par SMS. Raccroche et appelle toi-même le numéro écrit au dos de ta carte.'},
+{type:'sms',ctx:'Message privé reçu sur un jeu en ligne',scam:true,head:{lbl:'De',t:'Battle_Quest_Officiel_2026',s:true,w:'N’importe qui peut créer un pseudo « officiel ».'},parts:[
+{t:'🎁 Félicitations ! '},{t:'Tu as gagné 10 000 gemmes gratuites',s:true,w:'Tu n’as participé à aucun concours : cadeau trop beau.'},{t:'. Récupère-les sur '},{t:'free-gems-gift.xyz',s:true,w:'Ce n’est pas le site du jeu.'},{t:' '},{t:'en te connectant avec ton compte et ton mot de passe',s:true,w:'Le but est de voler ton compte de jeu (et la carte enregistrée dessus).'}],lesson:'Les arnaques visent aussi les comptes de jeux, surtout quand une carte bancaire y est enregistrée.'},
+{type:'mail',ctx:'E-mail reçu deux jours après une commande',scam:false,head:{lbl:'De',t:'commandes@librairie-dupont.fr'},subject:'Votre commande n° 48213 a été expédiée',parts:[
+{t:'Bonjour Léa,',br:1},{t:'Votre commande n° 48213 (2 livres) a été expédiée.',br:1},{t:'Vous pouvez suivre la livraison depuis votre espace client sur notre site.',br:1},{t:'À bientôt, la Librairie Dupont'}],lesson:'Message fiable : bon expéditeur, ton prénom, une vraie commande, aucune urgence et aucun code demandé.'},
+{type:'sms',ctx:'SMS reçu un mardi après-midi',scam:true,head:{lbl:'De',t:'+33 6 41 92 08 77',s:true,w:'L’Assurance Maladie ou un service public n’écrit jamais depuis un numéro 06/07.'},parts:[
+{t:'Info Santé : votre carte Vitale expire demain.',s:true,w:'Une carte Vitale n’a pas de date d’expiration soudaine par SMS.'},{t:' Commandez la nouvelle gratuitement (frais d’envoi '},{t:'0,95 € par carte bancaire',s:true,w:'Prétexte d’un tout petit montant pour soutirer tes coordonnées bancaires.'},{t:') sur '},{t:'renouvellement-vitale-france.org',s:true,w:'Domaine frauduleux qui imite l’organisme officiel.'}],lesson:'Les organismes publics (Ameli, Impôts, ANTAI) ne demandent jamais de coordonnées bancaires via un lien SMS en 06/07.'},
+{type:'web',ctx:'Affiche collée sur un horodateur de parking dans la rue',scam:true,head:{lbl:'',t:'⚠ http://stationnement-minute-ville.net/qr-pay',s:true,w:'Pas de https et adresse suspecte ouverte après scan d’un faux autocollant QR code.'},parts:[
+{t:'Stationnement express par QR code',br:1},{t:'Offre : 1re heure à 0,50 € si paiement immédiat',s:true,w:'Appât pour décourager d’utiliser l’horodateur officiel.',br:1},{t:'Saisissez votre numéro de carte, la date, le CVV et '},{t:'votre code secret à 4 chiffres de carte',s:true,w:'AUCUN site web légitime ne demande jamais le code PIN à 4 chiffres de ta carte !'}],lesson:'C’est le « quishing » (phishing par faux QR code collé par-dessus le vrai). Ne tape jamais ton code PIN sur un site web.'},
+{type:'mail',ctx:'E-mail reçu après vente d’un jeu d’occasion entre particuliers',scam:true,head:{lbl:'De',t:'paiement-securise@vintted-validation.com',s:true,w:'Faute volontaire « vintted » avec deux t : usurpation de marque (typosquatting).'},subject:'Vous avez reçu un paiement de 25,00 € !',parts:[
+{t:'Bonjour,',br:1},{t:'L’acheteur a payé votre article. Pour '},{t:'recevoir vos 25,00 €, saisissez les numéros de votre carte bancaire',s:true,w:'Pour RECEVOIR un virement, on utilise un IBAN dans l’appli officielle, jamais sa carte bancaire + CVV !',br:1},{t:'et validez la notification de votre banque.',s:true,w:'En validant, tu autorises en réalité un débit de ton propre compte vers l’escroc.'}],lesson:'On ne saisit jamais sa carte bancaire ni une validation 3-D Secure pour « recevoir » de l’argent.'},
+{type:'sms',ctx:'Alerte reçue pendant que tu achètes une place de cinéma en ligne',scam:false,head:{lbl:'De',t:'Banque Horizon (notification appli)'},parts:[
+{t:'Demande 3-D Secure : confirmez-vous le paiement de '},{t:'11,50 € chez Ciné Grand Écran'},{t:' ? Ouvrez votre application Banque Horizon pour valider ou refuser.'}],lesson:'Message fiable : le montant et le marchand correspondent exactement à l’achat que tu es en train de faire.'},
+{type:'mail',ctx:'E-mail professionnel transféré à la comptabilité un vendredi à 17 h 50',scam:true,head:{lbl:'De',t:'direction.generale@entreprise-partenaire.co',s:true,w:'Extension « .co » inhabituelle au lieu de « .com » ou « .fr ».'},subject:' Confidentiel — Changement de RIB fournisseur urgent',parts:[
+{t:'Bonjour,',br:1},{t:'Suite à un contrôle bancaire, merci de régler la facture en attente sur '},{t:'ce nouvel IBAN étranger avant 18 h 30',s:true,w:'Pression horaire du vendredi soir + changement soudain d’IBAN.',br:1},{t:'Restez discret et ne rappelez pas le fournisseur.',s:true,w:'Isolement de la victime pour empêcher toute contre-vérification téléphonique.'}],lesson:'En entreprise (fraude au président / faux fournisseur), tout changement de RIB se vérifie par contre-appel sur un numéro connu.'},
+{type:'web',ctx:'Fenêtre plein écran apparue avec une alarme sonore en naviguant',scam:true,head:{lbl:'',t:'⚠ http://alerte-securite-windows-884.xyz',s:true,w:'Domaine jetable en .xyz qui imite une alerte système.'},parts:[
+{t:'ALERTE CRITIQUE : 7 virus ont bloqué votre ordinateur !',s:true,w:'Mise en scène panique avec faux compteur de virus.',br:1},{t:'N’éteignez surtout pas votre PC. Appelez immédiatement le '},{t:'support technique au 01 89 XX XX XX',s:true,w:'Faux support technique : au téléphone, l’escroc demandera un accès à distance et un paiement par carte.',br:1},{t:'Dépannage facturé 299 €.'}],lesson:'Microsoft ou Apple n’affichent jamais de numéro à appeler dans une page web bruyante : ferme simplement l’onglet (Ctrl+W / Alt+F4).'},
+{type:'mail',ctx:'E-mail mensuel de ton fournisseur d’électricité',scam:false,head:{lbl:'De',t:'service-client@energie-france.fr'},subject:'Votre facture du mois de novembre est disponible',parts:[
+{t:'Bonjour Camille,',br:1},{t:'Votre facture mensuelle de 64,20 € (réf. CLI-90412) est consultable dans votre espace client habituel.',br:1},{t:'Le prélèvement automatique aura lieu le 10 du mois comme prévu.'}],lesson:'Message fiable : nom + référence client exacts, aucun lien pressant ni demande de carte bancaire.'},
+{type:'sms',ctx:'SMS reçu le matin d’un départ en week-end',scam:false,head:{lbl:'De',t:'SNCF Voyageurs'},parts:[
+{t:'Rappel voyage : votre TGV 8712 au départ d’Paris Montparnasse à 09 h 42 partira voie B.'},{t:' Retrouvez votre billet dans l’application.'}],lesson:'Information pratique cohérente avec ton billet, sans aucun lien externe ni demande de paiement.'}
+
+];
+let order=[],i=0,score=0,ind=0,ver=0,flags=new Set(),done=false,hist=[];
+const shuffle=a=>{for(let k=a.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[a[k],a[j]]=[a[j],a[k]]}return a};
+function all(sc){return [sc.head,...sc.parts]}
+function span(p,idx){return '<span class="part" tabindex="0" role="button" data-i="'+idx+'">'+p.t+'</span>'}
+function show(){const sc=order[i];done=false;flags=new Set();$('n').textContent=(i+1)+' / '+order.length;$('ctx').textContent=sc.ctx;
+ let h='<div class="mock '+sc.type+'"><div class="head">'+(sc.head.lbl?'<small>'+sc.head.lbl+'</small>':'')+span(sc.head,0)+(sc.subject?'<br><b>'+sc.subject+'</b>':'')+'</div><div class="body">'+(sc.type==='sms'?'<span class="bubble">':'');
+ sc.parts.forEach((p,k)=>{h+=span(p,k+1)+(p.br?'<br>':'')});h+=(sc.type==='sms'?'</span>':'')+'</div></div>';
+ $('mock').innerHTML=h;$('res').hidden=true;$('bS').disabled=$('bF').disabled=false;upd();
+ document.querySelectorAll('#mock .part').forEach(el=>{const tg=()=>{if(done)return;const k=+el.dataset.i;flags.has(k)?flags.delete(k):flags.add(k);el.classList.toggle('flag');upd()};el.onclick=tg;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tg()}}})}
+function upd(){$('found').textContent='Indices marqués : '+flags.size}
+function verdict(isScam){if(done)return;done=true;$('bS').disabled=$('bF').disabled=true;const sc=order[i],parts=all(sc);
+ const good=isScam===sc.scam;let found=0,wrong=0,total=0,notes=[],n=0;
+ document.querySelectorAll('#mock .part').forEach(el=>{const k=+el.dataset.i,p=parts[k];el.classList.remove('flag');
+  if(p.s){total++;n++;el.insertAdjacentHTML('beforeend','<sup>'+n+'</sup>');if(flags.has(k)){found++;el.classList.add('sus')}else el.classList.add('miss');notes.push('<li'+(flags.has(k)?'':' class="bad"')+'><b>'+n+'. '+(flags.has(k)?'Trouvé':'Raté')+' : « '+p.t+' »</b><br>'+p.w+'</li>')}
+  else if(flags.has(k)){wrong++;el.classList.add('wrong')}});
+ const pts=(good?10:0)+found*5-wrong*2;score+=Math.max(0,pts);ind+=found;if(good)ver++;
+ hist.push({sc,good,found,total});
+ $('score').textContent=score;$('ind').textContent=ind;$('ver').textContent=ver;
+ let h='<h3>'+(good?'Bien vu !':'Raté…')+' '+(sc.scam?'C’était une arnaque.':'Ce message était fiable.')+'</h3>';
+ h+='<p>'+(sc.scam?'Indices trouvés : '+found+' / '+total+'. ':'')+(wrong?wrong+' élément(s) marqué(s) à tort (−2 chacun). ':'')+'+'+Math.max(0,pts)+' points.</p>';
+ if(notes.length)h+='<ul class="list">'+notes.join('')+'</ul>';
+ h+='<p style="margin-top:10px"><b style="color:#fff">À retenir :</b> '+sc.lesson+'</p><button class="btn" id="next">'+(i===order.length-1?'Voir le bilan':'Message suivant')+'</button>';
+ const r=$('res');r.innerHTML=h;r.hidden=false;$('next').onclick=next;$('next').focus()}
+function next(){i++;if(i>=order.length)end();else show()}
+function end(){const max=order.reduce((a,s)=>a+10+all(s).filter(p=>p.s).length*5,0);const best=+(localStorage.getItem('phishing-best')||0);if(score>best)localStorage.setItem('phishing-best',score);
+ let h='<p class="tag">Bilan</p><h2>'+score+' / '+max+' points</h2><div class="stats"><span>Bons verdicts <strong>'+ver+' / '+order.length+'</strong></span><span>Indices trouvés <strong>'+ind+'</strong></span></div>';
+ h+='<p class="best">'+(score>best?'Nouveau record !':'Record : '+best+' points')+'</p>';
+ h+='<ul class="list"><li><b>1. Ne jamais donner un code</b> reçu par SMS, ni un mot de passe, à quelqu’un qui te le demande.</li><li><b>2. Ne pas cliquer dans l’urgence</b> : ouvre toi-même l’appli ou tape l’adresse du site.</li><li><b>3. Vérifier l’adresse</b> : https, cadenas, nom exact du site.</li><li><b>4. En parler</b> à un adulte en cas de doute.</li></ul>';
+ h+='<p style="margin-top:10px">Chez Monétique, des équipes surveillent les paiements pour repérer les fraudes, mais <strong>le premier rempart, c’est toi</strong>.</p><button class="btn" id="go">Rejouer</button>';
+ $('modal').innerHTML=h;$('overlay').hidden=false;$('go').onclick=start}
+function start(){const scams=shuffle(S.filter(x=>x.scam)).slice(0,5),safes=shuffle(S.filter(x=>!x.scam)).slice(0,3);order=shuffle([...scams,...safes]);i=0;score=ind=ver=0;hist=[];['score','ind','ver'].forEach(k=>$(k).textContent=0);$('overlay').hidden=true;show()}
+const best=localStorage.getItem('phishing-best');
+$('modal').innerHTML='<h2>Arnaque ou pas ?</h2><p>8 messages tirés au sort parmi '+S.length+' cas réels : SMS, e-mails, pages web, appel… Certains sont <strong>fiables</strong>, d’autres sont des <strong>arnaques</strong>.</p><p>1. Clique sur les éléments qui te semblent suspects (+5 par bon indice, −2 par erreur).<br>2. Donne ton verdict (+10 s’il est juste).</p>'+(best?'<p class="best">Record : '+best+' points</p>':'')+'<button class="btn" id="go">Commencer</button>';
+$('go').onclick=start;$('bS').onclick=()=>verdict(true);$('bF').onclick=()=>verdict(false);
+})();
+</script>
+</body></html>

@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Mini-jeu pédagogique : comprendre le cycle d’un paiement en jouant au casse-briques, étape par étape.">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex"><title>Casse-briques du paiement</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Charte graphique Monétique 2023 : Performance Violet #2C0A64, Cheerful Orange #FF8C50, Confidence Blue #6864E7, Security Gray #E6E6F4, White. Police Urbanist. */
+:root{--violet:#2C0A64;--blue:#6864E7;--orange:#FF8C50;--lilac:#D3D3F8;--gray:#E6E6F4;--bg:#F5F5FB;--text:#3A3350;--white:#FFFFFF;--orange-tint:#FFC6A8;--turquoise:#7FD3D8;--green:#8FD6B0}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:24px;background:var(--bg);color:var(--text);font-family:'Urbanist',Arial,sans-serif}button{font:inherit}
+.wrap{width:min(100%,1100px);margin:auto;padding:28px;border-radius:4px;background:var(--white)}
+.eyebrow{margin:0 0 8px;color:var(--blue);font-size:.85rem;font-weight:600;letter-spacing:2px;text-transform:uppercase}
+h1{margin:0;color:var(--violet);font-size:clamp(2rem,4vw,3.2rem);font-weight:300;line-height:1.1}
+.intro p{max-width:830px;margin:12px 0 22px;font-size:1.02rem;line-height:1.45}.intro strong{color:var(--violet);font-weight:700}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:20px;align-items:start}
+.game{min-width:0;padding:14px;border-radius:4px;background:var(--violet)}
+.hud{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:10px}
+.stat{padding:9px 6px;border-radius:2px;background:rgba(255,255,255,.08);color:var(--lilac);font-size:.74rem;font-weight:600;text-align:center}
+.stat strong{display:block;margin-top:2px;color:var(--white);font-size:1.05rem;font-weight:700}.stat .danger{color:var(--orange)}
+.side{display:grid;gap:12px}.card{padding:16px;border-radius:4px;background:var(--bg)}
+.card h2{margin:0 0 9px;color:var(--violet);font-size:1.15rem;font-weight:600}.card p{margin:0;font-size:.9rem;line-height:1.45}
+.phase{border:1px solid var(--gray);border-left:6px solid var(--blue);background:var(--white)}
+.tag{margin:0 0 5px;color:var(--blue);font-size:.72rem;font-weight:600;letter-spacing:2px;text-transform:uppercase}
+.team{margin-top:8px!important;color:var(--blue)!important;font-size:.8rem!important;font-weight:700}
+.phases{display:grid;gap:7px;margin-top:9px}.phase-row{display:flex;align-items:center;gap:8px;font-size:.82rem;opacity:.72}.phase-row.current,.phase-row.done{color:var(--violet);opacity:1}.phase-row.current{font-weight:700}.phase-row.done{font-weight:600}
+.dot{display:grid;width:20px;height:20px;flex:none;place-items:center;border-radius:2px;background:var(--gray);color:var(--violet);font-size:.66rem;font-weight:700}
+.event{min-height:80px;border-left:6px solid var(--orange)}.event strong{display:block;margin-bottom:4px;color:var(--violet)}
+.routes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+.route{padding:12px;border:0;border-top:6px solid var(--blue);border-radius:4px;background:var(--white);color:var(--text);text-align:left;cursor:pointer}
+.route:hover,.route:focus-visible{outline:2px solid var(--orange);outline-offset:2px}.route b{display:block;color:var(--violet);font-size:.92rem;font-weight:700}.route small{display:block;margin-top:3px;font-size:.72rem;line-height:1.3}
+.route[data-route=terminal]{border-top-color:var(--orange)}.route[data-route=apm]{border-top-color:var(--lilac)}
+.toggle{display:inline-flex;align-items:center;gap:8px;margin-top:14px;color:var(--lilac);font-size:.88rem;cursor:pointer}.toggle input{width:18px;height:18px;accent-color:var(--orange)}
+.recap{margin-top:16px}.recap[hidden]{display:none}.frise{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:0 0 10px}.frise div{padding:8px 4px;border-radius:2px;font-size:.7rem;font-weight:600;line-height:1.25}.frise b{display:block;font-size:.78rem;font-weight:700}
+.stats{display:flex;justify-content:center;flex-wrap:wrap;gap:8px}.stats span{padding:6px 10px;border-radius:2px;background:rgba(255,255,255,.08);color:var(--lilac);font-size:.84rem}.stats strong{color:var(--orange)}
+.retenir{margin-top:12px!important;color:var(--lilac)!important;font-size:.9rem}.retenir strong{color:var(--white)}
+.quiz .q{margin:6px 0 14px!important;color:var(--white)!important;font-size:1.1rem;font-weight:600}
+.answers{display:grid;gap:8px}.answers button{padding:12px 14px;border:2px solid transparent;border-radius:4px;background:var(--white);color:var(--violet);font-weight:600;text-align:left;cursor:pointer}
+.answers button:hover:not(:disabled),.answers button:focus-visible{border-color:var(--orange)}.answers button.good{background:var(--lilac);border-color:var(--blue)}.answers button.good::before{content:"✓ "}.answers button.bad{background:var(--orange-tint);border-color:var(--orange)}.answers button.bad::before{content:"✗ "}.answers button:disabled{cursor:default}
+.feedback{margin-top:12px!important;padding:10px 12px;border-radius:4px;background:rgba(255,255,255,.08);color:var(--lilac)!important;text-align:left}.feedback[hidden]{display:none}
+.next-btn{margin-top:14px;padding:11px 22px;border:0;border-radius:2px;background:var(--orange);color:var(--violet);font-weight:700;cursor:pointer}.next-btn[hidden]{display:none}
+.touch{display:none;margin-top:13px;text-align:center}.touch-grid{display:grid;grid-template-columns:repeat(3,46px);justify-content:center;gap:6px}.touch button{display:grid;width:46px;height:42px;place-items:center;border:1px solid var(--blue);border-radius:2px;color:var(--white);background:rgba(255,255,255,.08);cursor:pointer}
+.controls-hint,.hint{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:11px;color:var(--lilac);font-size:.8rem}
+@media(max-width:850px){body{padding:12px}.wrap{padding:16px}.layout{grid-template-columns:1fr}.side{grid-template-columns:repeat(2,minmax(0,1fr))}.phase{grid-column:1/-1}.touch{display:block}}
+@media(max-width:570px){.hud{grid-template-columns:repeat(3,1fr)}.routes{grid-template-columns:1fr}.side{grid-template-columns:1fr}.frise{grid-template-columns:repeat(2,1fr)}}
+
+.canvas-wrap{position:relative}canvas{display:block;width:100%;height:auto;border:1px solid var(--blue);border-radius:4px;background:var(--violet);touch-action:none}
+.overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;overflow:auto;border-radius:4px;background:rgba(44,10,100,.94);color:var(--white);text-align:center}.overlay[hidden]{display:none}
+.overlay h2{margin:0 0 8px;color:var(--white);font-size:2rem;font-weight:300}.overlay p{margin:0;max-width:600px;color:var(--lilac);line-height:1.5}.overlay .routes{width:min(100%,640px)}
+.recap{width:min(100%,680px)}.quiz .tagq{margin:0 0 4px;color:var(--orange);font-size:.74rem;font-weight:600;letter-spacing:2px;text-transform:uppercase}.quiz .answers,.quiz .feedback{width:min(100%,560px)}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.legend span{padding:3px 7px;border-radius:2px;color:var(--violet);font-size:.7rem;font-weight:600}
+.legend .lock{background:var(--bg);border:1px dashed var(--blue)}.legend .pow{background:var(--violet);color:var(--white);border:2px solid var(--white);outline:1px solid var(--violet)}.legend .neg{background:var(--lilac);border:2px dashed var(--violet)}
+
+.topbar-nav{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.back-portal{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:4px;background:var(--bg);color:var(--violet);font-size:.85rem;font-weight:700;text-decoration:none;border:1px solid var(--gray)}.back-portal:hover,.back-portal:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+
+</style>
+</head>
+<body>
+<main class="wrap">
+<div class="topbar-nav"><a class="back-portal" href="index.html">← Tous les jeux</a></div>
+<header class="intro"><p class="eyebrow">Mini-jeu découverte métier</p><h1>Le casse-briques du paiement</h1><p>Le paiement monte étape par étape : seule la rangée de la <strong>phase en cours</strong> peut être cassée, les autres sont verrouillées. Termine chaque phase, réponds à la question, et découvre quelle équipe Monétique intervient à chaque moment.</p></header>
+<section class="layout">
+<div class="game">
+<div class="hud"><div class="stat">Score<strong id="score">0</strong></div><div class="stat">Parcours<strong id="route">—</strong></div><div class="stat">Phase<strong id="phase">INIT</strong></div><div class="stat">Combo<strong id="combo">0</strong></div><div class="stat">Vies<strong id="lives">3</strong></div></div>
+<div class="canvas-wrap"><canvas id="canvas" width="800" height="600" aria-label="Jeu casse-briques du paiement"></canvas>
+<div class="overlay" id="overlay"><h2 id="overlayTitle">Choisis ton parcours</h2><p id="overlayText">Les briques, les équipes et les questions changent selon le canal de paiement.</p><div class="recap" id="recap" hidden></div><div class="routes"><button class="route" data-route="online"><b>Online / CNP</b><small>Risque, 3-D Secure et notification</small></button><button class="route" data-route="terminal"><b>In-store / Terminal</b><small>Carte présente, auto-capture, sync ou async</small></button><button class="route" data-route="apm"><b>APM</b><small>Redirection, provider et statut final</small></button></div><div style="display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:10px;"><label class="toggle" style="margin-top:4px;"><input type="checkbox" id="quizToggle" checked> Poser une question aléatoire à chaque phase (+50 pts)</label><label class="toggle" style="margin-top:0;"><input type="checkbox" id="fastBallToggle"> Mode Balle Rapide (+25 % vitesse · bonus score ×1,25)</label><p class="best" id="brikBestLine" style="margin:4px 0 0;"></p></div></div>
+<div class="overlay quiz" id="quiz" hidden role="dialog" aria-modal="true"><p class="tagq" id="quizTag">[INIT]</p><h2 id="quizTitle">Phase validée !</h2><p class="q" id="quizQ"></p><div class="answers" id="quizAnswers"></div><p class="feedback" id="quizFeedback" hidden></p><button class="next-btn" id="quizNext" hidden>Continuer ▶</button></div>
+</div>
+<div class="touch"><div class="touch-grid"><span></span><button id="left" aria-label="Aller à gauche">◀</button><span></span><span></span><button id="right" aria-label="Aller à droite">▶</button><span></span></div></div>
+<div class="hint"><span>Souris, doigt ou flèches ← → · Espace : pause</span><span>Rangée encadrée en jaune = phase en cours</span></div>
+</div>
+<aside class="side">
+<div class="card phase" id="phaseCard"><p class="tag" id="tag">Phase en cours · [INIT]</p><h2 id="phaseTitle">Créer la transaction</h2><p id="phaseText">Choisis un parcours pour commencer.</p><p id="phaseTeam" style="margin-top:8px;color:var(--blue);font-size:.8rem;font-weight:700"></p></div>
+<div class="card"><h2>Parcours choisi</h2><p id="routeText">Choisis un parcours pour commencer.</p></div>
+<div class="card"><h2>Progression</h2><div class="phases" id="phases"></div></div>
+<div class="card event" aria-live="polite"><strong id="eventTitle">À toi de jouer</strong><p id="eventText">Casse la rangée du bas : c’est le début du paiement.</p><div class="legend"><span class="lock">🔒 Phase verrouillée</span><span class="pow">Bordure blanche : bonus</span><span class="neg">Pointillés violets : obstacle</span></div></div>
+</aside>
+</section>
+</main>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id);
+const c=$('canvas'),x=c.getContext('2d'),overlay=$('overlay'),quiz=$('quiz');
+// Une couleur = une phase, couleurs de la charte Monétique ; FIN (turquoise) et ASYNC (vert) reprennent la page Confluence du cycle de paiement
+const PH=[{tag:'INIT',hex:'#6864E7',ink:'#FFFFFF'},{tag:'RISK',hex:'#FF8C50',ink:'#2C0A64'},{tag:'AUTH',hex:'#D3D3F8',ink:'#2C0A64'},{tag:'FIN',hex:'#7FD3D8',ink:'#2C0A64'},{tag:'ASYNC',hex:'#8FD6B0',ink:'#2C0A64'}];
+const F=(w,px)=>`${w} ${px}px Urbanist, Arial, sans-serif`;
+const routes={
+online:{label:'Online',title:'Online / CNP',pattern:'full',desc:'Le client paie sur un site web, sans présenter sa carte (Card Not Present).',risk:'3-D Secure demande au client de confirmer son identité (code ou appli bancaire).',
+ steps:[
+  {short:'INTEGRATION',title:'Créer la transaction',team:'Product Integration / Merchant Lifecycle',text:'Le site du marchand, intégré à Monétique, envoie la demande de paiement.',q:'Qui envoie la demande de paiement à Monétique ?',a:['Le site du marchand','La banque du client','Le livreur'],e:'C’est le site du marchand, branché à Monétique grâce au travail de Product Integration.'},
+  {short:'ENGINE',title:'Analyser le risque et router',team:'Payment Engine',text:'Monétique vérifie le risque, peut demander 3-D Secure, puis choisit la meilleure route.',q:'À quoi sert 3-D Secure ?',a:['Vérifier que c’est bien le titulaire de la carte','Accélérer la livraison','Changer la couleur du site'],e:'3-D Secure demande au client de confirmer (code, appli bancaire) pour éviter la fraude.'},
+  {short:'ACQUIRER',title:'Autoriser',team:'Acquirer',text:'L’acquéreur interroge la banque de la carte : accepté ou refusé.',q:'Qui répond « accepté » ou « refusé » ?',a:['La banque de la carte, via l’acquéreur','Le client','Le site du marchand'],e:'La décision vient de la banque qui a émis la carte, transmise par l’acquéreur.'},
+  {short:'FINANCE',title:'Capturer et reverser',team:'Finance / Réconciliation',text:'Autorisé ≠ capturé ≠ payé au marchand : ce sont trois étapes distinctes.',q:'Un paiement « autorisé », c’est de l’argent déjà reçu par le marchand ?',a:['Non, il faut encore capturer puis reverser','Oui, tout de suite','Oui, mais seulement le dimanche'],e:'Autoriser, c’est réserver. L’argent est ensuite capturé, puis reversé au marchand plus tard.'},
+  {short:'NOTIF',title:'Notifier',team:'Payment Engine · surveillé par Xploit',text:'Monétique notifie le marchand du statut final ; l’équipe Xploit veille à ce que tout fonctionne.',q:'Pourquoi Monétique envoie-t-il une notification au marchand ?',a:['Pour confirmer le statut final du paiement','Pour envoyer de la publicité','Pour annuler la commande'],e:'La notification dit au marchand si le paiement est bien accepté, pour qu’il expédie la commande.'}]},
+terminal:{label:'Terminal',title:'In-store / Terminal',pattern:'gaps',desc:'Le client est en magasin et paie avec sa carte sur un terminal (TPE).',risk:'Carte présente : le client doit saisir son code PIN.',
+ steps:[
+  {short:'POS',title:'Lancer le paiement',team:'POS (Point Of Sale)',text:'Le vendeur saisit le montant, le client présente sa carte au terminal.',q:'En magasin, d’où part le paiement ?',a:['Du terminal de paiement (TPE)','D’un site web','D’un e-mail'],e:'Le terminal de paiement du magasin lance la transaction.'},
+  {short:'TERMINAL API',title:'Transmettre et router',team:'Terminal API / Payment Engine',text:'Le terminal envoie la demande à Monétique via le Terminal API ; Monétique choisit la route.',q:'Par quel service le terminal parle-t-il à Monétique ?',a:['Le Terminal API','Un SMS','La radio du magasin'],e:'Le Terminal API est la « porte d’entrée » des paiements en magasin chez Monétique.'},
+  {short:'ACQUIRER',title:'Autoriser',team:'Acquirer',text:'Carte présente (code PIN ou sans contact) : l’acquéreur répond accepté ou refusé.',q:'Carte présente : comment le client prouve-t-il que c’est sa carte ?',a:['Code PIN ou paiement sans contact','En donnant son prénom','En montrant son ticket de caisse'],e:'Le code PIN (ou le sans contact sous un plafond) sécurise le paiement en magasin.'},
+  {short:'AUTO-CAPTURE',title:'Débiter',team:'Finance',text:'En magasin, le débit est capturé automatiquement (auto-capture).',q:'En magasin, la capture (Debit) est…',a:['Automatique','Faite à la main une semaine plus tard','Jamais faite'],e:'Pour un paiement en magasin, Monétique capture automatiquement le débit.'},
+  {short:'SYNC/ASYNC',title:'Répondre au terminal',team:'Terminal API · surveillé par Xploit',text:'Réponse immédiate (Sync 200) ou différée (Async 202) puis notification.',q:'Si le terminal reçoit la réponse « 202 », cela veut dire…',a:['Demande reçue, le résultat arrivera plus tard','Paiement refusé','Terminal cassé'],e:'202 = demande bien reçue, traitement asynchrone : le résultat final arrive ensuite.'}]},
+apm:{label:'APM',title:'APM / paiement alternatif',pattern:'zigzag',desc:'Le client paie avec un moyen alternatif (portefeuille, virement, paiement en plusieurs fois…).',risk:'Le provider vérifie l’identité du client avant de valider.',
+ steps:[
+  {short:'INTEGRATION',title:'Choisir le moyen de paiement',team:'Product Integration',text:'Le client choisit un moyen de paiement alternatif sur le site du marchand.',q:'Un APM, c’est…',a:['Un moyen de paiement alternatif à la carte','Un antivirus','Une carte de fidélité'],e:'APM = Alternative Payment Method : portefeuille électronique, virement, paiement fractionné…'},
+  {short:'PAYX',title:'Rediriger vers le provider',team:'PAYX',text:'Monétique redirige le client vers le site ou l’appli du provider.',q:'Que se passe-t-il souvent pour le client avec un APM ?',a:['Il est redirigé vers le site du provider','Il doit appeler Monétique','Il doit aller en magasin'],e:'Le client quitte un instant le site du marchand pour valider chez le provider, puis revient.'},
+  {short:'PROVIDER',title:'Valider chez le provider',team:'PSP provider',text:'Le client valide chez le provider, qui accepte ou refuse.',q:'Qui valide le paiement avec un APM ?',a:['Le provider du moyen de paiement','Le collège','Le marchand tout seul'],e:'C’est le provider (le fournisseur du moyen de paiement) qui donne la réponse.'},
+  {short:'RECO',title:'Rapprocher les fonds',team:'Finance / Réconciliation',text:'Les fonds reçus du provider sont rapprochés des transactions.',q:'Qui vérifie que l’argent reçu correspond bien aux paiements ?',a:['L’équipe Réconciliation / Finance','Le client','Personne'],e:'La réconciliation compare l’argent reçu et les transactions pour que tout tombe juste.'},
+  {short:'NOTIF',title:'Notifier le statut final',team:'PAYX · surveillé par Xploit',text:'Le statut final arrive souvent plus tard, par notification asynchrone.',q:'Avec un APM, le statut final arrive…',a:['Parfois plus tard, par notification','Toujours instantanément','Jamais'],e:'Le provider confirme parfois après quelques secondes ou minutes : c’est l’asynchrone.'}]}};
+// Briques spéciales : [phase, colonne, type]
+const QBANK={
+online:[
+  [
+    {q:'Qui envoie la demande de paiement à Monétique ?',a:['Le site du marchand','La banque du client','Le livreur'],e:'C’est le site du marchand, branché à Monétique grâce au travail de Product Integration.'},
+    {q:'Que génère Monétique dès la création d’une transaction en ligne ?',a:['Un identifiant unique de transaction','Un numéro de suivi postal','Un nouveau code PIN'],e:'Chaque transaction reçoit un identifiant unique pour suivre toutes ses étapes de bout en bout.'},
+    {q:'Que signifie l’acronyme « CNP » pour un paiement web ?',a:['Card Not Present (carte non présentée physiquement)','Compte Non Protégé','Carte Nouvelle Prioritaire'],e:'Sur Internet, la carte n’est pas insérée dans un terminal physique : on parle de paiement CNP.'}
+  ],
+  [
+    {q:'À quoi sert 3-D Secure ?',a:['Vérifier que c’est bien le titulaire de la carte','Accélérer la livraison du colis','Changer la devise du marchand'],e:'3-D Secure demande au client de confirmer (appli bancaire, biométrie) pour bloquer la fraude.'},
+    {q:'Quel composant choisit la meilleure route vers l’acquéreur ?',a:['Le Payment Engine de Monétique','Le navigateur web du client','Le transporteur du colis'],e:'Après l’analyse de risque, le Payment Engine route la transaction vers le bon acquéreur.'},
+    {q:'Pourquoi n’applique-t-on pas toujours un contrôle lourd à chaque petit achat ?',a:['Pour fluidifier l’achat quand le risque est très faible','Parce que 3-D Secure est interdit le matin','Pour économiser la batterie du téléphone'],e:'Le moteur de risque cherche l’équilibre entre sécurité maximale et fluidité pour les vrais clients.'}
+  ],
+  [
+    {q:'Qui répond finalement « accepté » ou « refusé » sur une carte ?',a:['La banque émettrice de la carte, via l’acquéreur','Le client lui-même','L’entrepôt logistique'],e:'L’acquéreur interroge le réseau carte et la banque du porteur, qui autorise ou refuse.'},
+    {q:'Pourquoi une autorisation peut-elle être refusée même sans fraude ?',a:['Plafond carte atteint ou solde insuffisant','Couleur du site trop sombre','Panier contenant plus de deux articles'],e:'Une banque peut refuser pour plafond dépassé, carte expirée ou provision insuffisante.'},
+    {q:'Que fait le statut « AUTHORIZED » sur le compte du client ?',a:['Il réserve le montant sans encore verser l’argent au marchand','Il vire immédiatement les fonds au marchand','Il annule automatiquement la commande'],e:'L’autorisation bloque/réserve la somme : le mouvement financier réel vient à la capture.'}
+  ],
+  [
+    {q:'Un paiement « autorisé », c’est de l’argent déjà reçu par le marchand ?',a:['Non, il faut encore capturer puis reverser','Oui, instantanément sur son compte','Oui, uniquement pour les cartes étrangères'],e:'Autoriser = réserver. L’argent est ensuite capturé (CAPTURED), puis reversé au marchand (PAID OUT).'},
+    {q:'À quel moment un marchand déclenche-t-il souvent la capture en e-commerce ?',a:['À l’expédition de la commande','Avant que le client clique sur Payer','Six mois après la livraison'],e:'Beaucoup de marchands capturent à l’expédition pour ne débiter que ce qui est réellement envoyé.'},
+    {q:'Quelle équipe s’assure que les flux reçus des acquéreurs correspondent aux transactions ?',a:['Finance / Réconciliation','Le support livraison','Le graphiste du site'],e:'La réconciliation vérifie centime par centime la correspondance entre transactions et règlements.'}
+  ],
+  [
+    {q:'Pourquoi Monétique envoie-t-il une notification serveur-à-serveur au marchand ?',a:['Pour confirmer de façon fiable le statut final du paiement','Pour afficher une bannière publicitaire','Pour vider le panier du client'],e:'Même si le client ferme son navigateur, la notification serveur informe le marchand du statut réel.'},
+    {q:'Quelle équipe surveille la production et intervient si un flux ralentit ?',a:['L’équipe Xploit (Exploitation)','La banque centrale','Le livreur express'],e:'Xploit supervise les plateformes 24/7 pour garantir la disponibilité des paiements et notifications.'},
+    {q:'Que se passe-t-il si le serveur du marchand ne répond pas à la 1re notification ?',a:['Monétique réessaie automatiquement selon une politique de relance','La transaction est effacée','Le client est débité deux fois'],e:'Un mécanisme de retry renvoie la notification jusqu’à réception d’un accusé HTTP 200 du marchand.'}
+  ]
+],
+terminal:[
+  [
+    {q:'En magasin, d’où part la transaction de paiement ?',a:['Du terminal de paiement (TPE) relié à la caisse','D’un e-mail envoyé au client','D’un moteur de recherche'],e:'La caisse transmet le montant au TPE qui lance la lecture de la carte ou du smartphone.'},
+    {q:'Que signifie « POS » dans l’univers du paiement en magasin ?',a:['Point Of Sale (point de vente)','Payment Over SMS','Protocole Sans Carte'],e:'POS désigne l’écosystème d’encaissement en point de vente physique.'},
+    {q:'Quel avantage offre une caisse reliée directement au terminal ?',a:['Éviter les erreurs de ressaisie manuelle du montant','Supprimer le besoin de réseau électrique','Rendre tous les achats gratuits'],e:'Le montant part automatiquement de la caisse vers le TPE, ce qui accélère le passage et évite les erreurs.'}
+  ],
+  [
+    {q:'Par quel service le terminal parle-t-il à la plateforme Monétique ?',a:['Le Terminal API','Un SMS surtaxé','Une clé USB'],e:'Le Terminal API est la passerelle dédiée qui pilote et achemine les transactions magasin.'},
+    {q:'Quel est le rôle du routage sur un paiement en magasin ?',a:['Orienter la demande vers le bon réseau/acquéreur','Choisir la musique du magasin','Imprimer le code-barres du produit'],e:'Comme en ligne, la transaction est acheminée vers l’acquéreur approprié selon la carte présentée.'},
+    {q:'Que transmet le terminal avec le montant lors de l’appel API ?',a:['Les données chiffrées lues sur la puce ou le NFC','Le mot de passe e-mail du client','La liste des courses papier'],e:'Les données sensibles sont chiffrées de bout en bout dès la lecture par le terminal.'}
+  ],
+  [
+    {q:'Carte présente : comment le client prouve-t-il qu’il est bien le porteur ?',a:['Code PIN ou sans contact (carte / mobile Wallet)','En dictant son adresse postale','En signant le mur du magasin'],e:'La puce EMV couplée au code PIN (ou au sans-contact plafonné / biométrie mobile) sécurise l’achat.'},
+    {q:'Pourquoi le sans-contact carte demande-t-il parfois quand même le code PIN ?',a:['Plafond par achat ou cumul d’achats consécutifs atteint','Parce que le terminal est fatigué','Uniquement les jours de pluie'],e:'Des compteurs de sécurité imposent régulièrement une saisie du PIN pour vérifier le porteur.'},
+    {q:'Avec Apple Pay ou Google Pay sur un TPE, peut-on dépasser 50 € sans taper le PIN sur le TPE ?',a:['Oui, car l’identité est déjà vérifiée sur le téléphone (FaceID/empreinte/code)','Non, c’est bloqué à 5 €','Seulement le week-end'],e:'L’authentification biométrique sur le smartphone remplace la saisie du code PIN sur le terminal.'}
+  ],
+  [
+    {q:'En magasin, la capture (Debit) est généralement…',a:['Automatique (auto-capture)','Faite à la main un mois plus tard','Optionnelle selon la météo'],e:'Le client repartant immédiatement avec sa marchandise, le débit est capturé automatiquement.'},
+    {q:'Même avec l’auto-capture, quand le magasin reçoit-il les fonds sur son compte bancaire ?',a:['Après le cycle de règlement et réconciliation (quelques jours)','Dans le tiroir-caisse en billets','Un an plus tard'],e:'La capture valide la créance immédiatement, puis les fonds sont reversés lors du payout marchand.'},
+    {q:'Si un client retourne un article en magasin, quelle opération inverse est utilisée ?',a:['Un remboursement (Refund) ou annulation','Une double capture','Un changement de code PIN'],e:'Le marchand déclenche un remboursement (ou une annulation avant télécollecte) vers la carte.'}
+  ],
+  [
+    {q:'Si le terminal reçoit le code HTTP « 202 », cela signifie…',a:['Demande acceptée pour traitement asynchrone, résultat à suivre','Paiement refusé définitivement','Panne matérielle de l’écran'],e:'HTTP 202 indique que la requête est bien prise en charge et que le statut final arrive par notification.'},
+    {q:'Quelle différence entre le mode Sync (200) et Async (202) sur Terminal API ?',a:['Sync renvoie le statut final tout de suite, Async notifie dès qu’il est prêt','Sync ne marche que la nuit','Async refuse les cartes bleues'],e:'Le mode synchrone attend la fin de la transaction dans la même réponse ; l’asynchrone découple l’appel et le résultat.'},
+    {q:'Qui veille au bon acheminement des réponses et notifications vers les caisses ?',a:['Terminal API sous la supervision de Xploit','L’imprimeur de tickets','Le service nettoyage'],e:'Les équipes techniques et Xploit surveillent les temps de réponse pour éviter toute attente en caisse.'}
+  ]
+],
+apm:[
+  [
+    {q:'Un APM, c’est…',a:['Un moyen de paiement alternatif à la carte bancaire classique','Un antivirus pour serveur','Une caisse automatique'],e:'APM = Alternative Payment Method : portefeuille électronique, virement instantané, paiement fractionné, QR code…'},
+    {q:'Pourquoi un marchand propose-t-il des APM locaux (ex. iDEAL, MB WAY, Bancontact) ?',a:['Parce que chaque pays a ses habitudes de paiement préférées','Pour interdire les cartes bancaires','Pour ralentir le tunnel d’achat'],e:'Proposer le moyen local familier augmente fortement le taux de conversion à l’international.'},
+    {q:'Quel composant crée la transaction initiale côté Monétique lorsqu’un client choisit un APM ?',a:['La plateforme Monétique reliée au site marchand (Product Integration)','L’application météo','Le transporteur maritime'],e:'L’intégration marchand appelle Monétique qui initialise la transaction avant d’interroger le provider.'}
+  ],
+  [
+    {q:'Que se passe-t-il très souvent pour le client lorsqu’il paie avec un APM ?',a:['Il est redirigé vers l’appli ou le site du provider (ou scanne un QR code)','Il doit envoyer un chèque par courrier','Il doit redémarrer son ordinateur'],e:'L’équipe PAYX gère la redirection fluide vers l’environnement sécurisé du provider.'},
+    {q:'Quelle équipe chez Monétique est spécialisée dans la connectivité aux moyens de paiement alternatifs ?',a:['L’équipe PAYX','L’accueil du bâtiment','Le service courrier'],e:'PAYX développe et maintient les connecteurs avec les dizaines de providers d’APM.'},
+    {q:'Pourquoi le client n’entre-t-il pas son numéro de carte sur le site marchand avec un wallet APM ?',a:['Parce que l’authentification et le moyen de financement sont gérés chez le provider','Parce que le clavier est désactivé','Parce que le montant est secret'],e:'C’est tout l’intérêt d’un portefeuille ou virement APM : le client valide directement auprès de son provider.'}
+  ],
+  [
+    {q:'Qui valide l’opération lorsque le client utilise un APM ?',a:['Le provider du moyen de paiement (ou la banque via celui-ci)','Le marchand tout seul','Le navigateur Internet sans contrôle'],e:'Le provider vérifie l’identité et la solvabilité du client avant d’accepter la transaction.'},
+    {q:'Comment le client confirme-t-il généralement son paiement chez un provider APM ?',a:['Mot de passe, biométrie ou validation dans l’appli du provider','En envoyant une carte postale','En appelant le vendeur'],e:'Chaque provider applique sa propre authentification forte (empreinte, FaceID, code appli).'},
+    {q:'Que se passe-t-il si le client abandonne la page du provider sans valider ?',a:['La transaction expire ou passe en statut annulé/échoué','Le marchand est payé quand même','Son compte est supprimé'],e:'Sans validation chez le provider, aucun débit n’est effectué et la commande reste non payée.'}
+  ],
+  [
+    {q:'Qui vérifie que les fonds versés par les providers APM correspondent bien aux transactions ?',a:['L’équipe Finance / Réconciliation','Le client final','Le fournisseur d’accès Internet'],e:'La réconciliation rapproche les rapports financiers des providers avec les transactions enregistrées.'},
+    {q:'Pourquoi la réconciliation est-elle cruciale sur les moyens de paiement alternatifs ?',a:['Chaque provider a ses propres délais, frais et formats de remise','Pour changer le logo des boutons','Pour traduire le site en anglais'],e:'Harmoniser des dizaines de providers différents garantit un reversement exact et fiable au marchand.'},
+    {q:'Quand l’argent d’un paiement APM arrive-t-il au marchand (collecte via Monétique) ?',a:['Après réception et rapprochement des fonds lors du reversement (payout)','Une seconde avant le clic','Uniquement en espèces'],e:'Une fois les fonds collectés et réconciliés, ils sont intégrés au reversement périodique du marchand.'}
+  ],
+  [
+    {q:'Avec un APM (ex. virement ou boleto/multibanco), le statut final arrive…',a:['Souvent en différé par notification asynchrone','Toujours avant même que le client clique','Par pigeon voyageur'],e:'Beaucoup d’APM confirment le paiement quelques secondes, minutes ou heures plus tard de façon asynchrone.'},
+    {q:'Pourquoi le marchand doit-il attendre la notification Monétique avant d’expédier ?',a:['Le retour du client sur la page « merci » ne garantit pas toujours le paiement effectif','Pour faire patienter le livreur','Parce que les cartons sont fermés'],e:'Seule la notification serveur validée confirme avec certitude que le provider a confirmé les fonds.'},
+    {q:'Que fait l’équipe Xploit sur la chaîne de notifications APM ?',a:['Elle surveille les files d’attente et alertes pour qu’aucun statut ne se perde','Elle choisit les produits du client','Elle rédige les fiches recettes'],e:'La supervision temps réel assure que chaque confirmation provider est transmise sans délai au marchand.'}
+  ]
+]};
+function pickStepQuestion(routeKey, stepIdx, fallbackStep) {
+  const pool = (QBANK[routeKey] && QBANK[routeKey][stepIdx]) ? QBANK[routeKey][stepIdx] : null;
+  if (!pool || !pool.length) return { q: fallbackStep.q, a: fallbackStep.a, e: fallbackStep.e };
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+
+function makeRandomSpecials(){
+  const pickCols=(n)=>{const arr=[0,1,2,3,4,5,6,7];for(let i=7;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}return arr.slice(0,n)};
+  const c0=pickCols(1),c1=pickCols(3),c2=pickCols(2),c3=pickCols(3),c4=pickCols(1);
+  return [
+    [0,c0[0],'bonus'],
+    [1,c1[0],'route'],[1,c1[1],'risk'],[1,c1[2],'risk'],
+    [2,c2[0],'life'],[2,c2[1],'refus'],
+    [3,c3[0],'xploit'],[3,c3[1],'inc'],[3,c3[2],'inc'],
+    [4,c4[0],'notif']
+  ];
+}
+function refreshBrikBest(){
+  const b=+(localStorage.getItem('briques-paiement-best')||0);
+  const el=$('brikBestLine');
+  if(el)el.textContent=b?('Record personnel : '+b+' points'):'';
+}
+
+let SPECIALS=makeRandomSpecials();
+const LABEL={bonus:'+PTS',route:'ROUTE+',risk:'RISK',life:'+VIE',refus:'REFUS',xploit:'XPLOIT',inc:'INCIDENT',notif:'+PTS'};
+const NEG=new Set(['risk','refus','inc']);
+const rows=5,cols=8,gap=8,left=32,top=58,bw=(c.width-left*2-gap*(cols-1))/cols,bh=36;
+const paddle={x:340,y:558,w:120,h:15,speed:9},keys={left:false,right:false};
+let S={route:null,score:0,lives:3,phase:0,combo:0,running:false,paused:false,quizOn:true,good:0,asked:0,bricks:[],particles:[],balls:[],paddleBoost:0,raf:0};
+const R=()=>routes[S.route||'online'];
+const shuffle=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b};
+function event(t,m){$('eventTitle').textContent=t;$('eventText').textContent=m}
+function render(){const i=Math.min(S.phase,4),st=R().steps[i];$('score').textContent=S.score;$('route').textContent=S.route?R().label:'—';$('phase').textContent=S.phase<5?PH[i].tag:'FIN !';$('combo').textContent=S.combo;$('lives').textContent=S.lives;
+ $('phaseCard').style.borderLeftColor=PH[i].hex;$('tag').textContent=S.phase<5?`Phase en cours · [${PH[i].tag}]`:'Cycle terminé';$('phaseTitle').textContent=st.title;$('phaseText').textContent=S.route?st.text:'Choisis un parcours pour commencer.';$('phaseTeam').textContent=S.route?`Équipe : ${st.team}`:'';
+ $('phases').innerHTML=R().steps.map((v,k)=>{const done=k<S.phase,cur=k===S.phase;return`<div class="phase-row ${done?'done':cur?'current':''}"><span class="dot" style="${done||cur?`background:${PH[k].hex};color:${PH[k].ink}`:''}">${done?'✓':k+1}</span><span>[${PH[k].tag}] ${v.title}</span></div>`}).join('')}
+// Phase 0 (INIT) tout en bas, près de la raquette ; phase 4 (ASYNC) tout en haut : le paiement « monte ».
+function buildBricks(){SPECIALS=makeRandomSpecials();S.bricks=[];const route=R();for(let p=0;p<rows;p++){const r=rows-1-p;for(let col=0;col<cols;col++){const sp=SPECIALS.find(s=>s[0]===p&&s[1]===col),type=sp?sp[2]:'normal';
+ if(type==='normal'){if(route.pattern==='gaps'&&p<4&&(r+col)%4===0)continue;if(route.pattern==='zigzag'&&((r%2===0&&col%3===1)||(r%2===1&&col%3===0)))continue}
+ S.bricks.push({x:left+col*(bw+gap),y:top+r*(bh+gap),w:bw,h:bh,phase:p,type,visible:true})}}}
+function makeBall(dir=1){const fast=$('fastBallToggle')&&$('fastBallToggle').checked;const sp=(S.route==='apm'?5:5.4)*(fast?1.25:1);return{x:paddle.x+paddle.w/2,y:paddle.y-14,r:9,dx:sp*dir*.55,dy:-sp}}
+function resetBalls(){S.balls=[makeBall(Math.random()>.5?1:-1)];S.paddleBoost=0;paddle.w=120}
+function spawnBall(){const b=S.balls[0]||makeBall(1);S.balls.push({x:b.x,y:b.y,r:9,dx:-b.dx*.9||3,dy:-Math.abs(b.dy)})}
+function start(route){cancelAnimationFrame(S.raf);S={route,score:0,lives:3,phase:0,combo:0,running:true,paused:false,quizOn:$('quizToggle').checked,good:0,asked:0,bricks:[],particles:[],balls:[],paddleBoost:0,raf:0};$('routeText').textContent=routes[route].desc;buildBricks();resetBalls();render();overlay.hidden=true;quiz.hidden=true;event('Parcours lancé',`Casse la rangée du bas : [${PH[0].tag}] ${routes[route].steps[0].title}.`);S.raf=requestAnimationFrame(loop)}
+function recap(){const r=R();const best=+(localStorage.getItem('briques-paiement-best')||0);if(S.score>best)localStorage.setItem('briques-paiement-best',S.score);refreshBrikBest();$('recap').hidden=false;$('recap').innerHTML=`<div class="frise">${r.steps.map((s,k)=>`<div style="background:${k<S.phase?PH[k].hex:'rgba(255,255,255,.08)'};color:${k<S.phase?PH[k].ink:'#D3D3F8'}"><b>${k<S.phase?'✓':'·'} ${PH[k].tag}</b>${s.title}</div>`).join('')}</div><div class="stats"><span>Score : <strong>${S.score}</strong></span><span>Phases : <strong>${Math.min(S.phase,5)}/5</strong></span>${S.quizOn?`<span>Quiz : <strong>${S.good}/${S.asked}</strong></span>`:''}</div><p class="retenir">À retenir : <strong>autorisé ≠ capturé ≠ payé au marchand</strong>. Chaque phase mobilise une équipe différente.</p>`}
+function finish(win,why){S.running=false;cancelAnimationFrame(S.raf);$('overlayTitle').textContent=win?'Cycle terminé !':why;$('overlayText').textContent=win?`Bravo ! Tu as suivi tout le parcours ${R().title} avec ${S.score} points.`:`Le parcours ${R().title} s’arrête à la phase ${PH[Math.min(S.phase,4)].tag}. Rejoue pour aller jusqu’au bout.`;recap();overlay.hidden=false;event(win?'Mission réussie':'Nouvelle tentative',win?'Le paiement a traversé toutes ses phases.':'Vise la rangée encadrée en jaune.')}
+function ask(p,after){const st=R().steps[p],qa=pickStepQuestion(S.route,p,st);S.paused=true;S.asked++;$('quizTag').textContent=`Phase validée · [${PH[p].tag}] ${st.title}`;$('quizTitle').textContent=`Question ${p+1}/5`;$('quizQ').textContent=qa.q;const fb=$('quizFeedback'),nx=$('quizNext'),box=$('quizAnswers');fb.hidden=true;nx.hidden=true;box.innerHTML='';
+ shuffle(qa.a.map((t,i)=>({t,ok:i===0}))).forEach(o=>{const b=document.createElement('button');b.textContent=o.t;b.dataset.ok=o.ok?'1':'0';b.addEventListener('click',()=>{box.querySelectorAll('button').forEach(y=>{y.disabled=true;if(y.dataset.ok==='1')y.classList.add('good')});if(o.ok){S.good++;S.score+=50;fb.textContent=`✅ Bravo, +50 points ! ${qa.e}`}else{b.classList.add('bad');fb.textContent=`❌ Pas tout à fait. ${qa.e}`}fb.hidden=false;nx.hidden=false;render();nx.focus()});box.appendChild(b)});
+ nx.onclick=()=>{quiz.hidden=true;S.paused=false;after()};quiz.hidden=false;box.querySelector('button').focus()}
+function phaseDone(p){S.phase=p+1;render();const after=()=>{if(S.phase>=5){finish(true);return}const n=R().steps[S.phase];event('Phase suivante déverrouillée',`[${PH[S.phase].tag}] ${n.title} · Équipe : ${n.team}.`)};event('Phase validée',`[${PH[p].tag}] ${R().steps[p].title} est terminée.`);if(S.quizOn)ask(p,after);else after()}
+function particles(px,py,col){for(let i=0;i<9;i++)S.particles.push({x:px,y:py,dx:(Math.random()-.5)*5,dy:(Math.random()-.5)*5,l:24,col})}
+function hit(b){b.visible=false;S.combo+=1;const mult=($('fastBallToggle')&&$('fastBallToggle').checked)?1.25:1;S.score+=Math.round(10*Math.min(4,S.combo)*mult);particles(b.x+b.w/2,b.y+b.h/2,PH[b.phase].hex);
+ switch(b.type){
+  case'bonus':S.score+=25;event('+25 points','Intégration réussie : le marchand est bien branché à Monétique.');break;
+  case'route':paddle.w=Math.min(220,paddle.w+45);S.paddleBoost=900;event('ROUTE+','Le Payment Engine trouve la meilleure route : raquette élargie pendant quelques secondes.');break;
+  case'risk':S.combo=0;event('Contrôle de risque',`${R().risk} Combo remis à zéro.`);break;
+  case'life':S.lives+=1;event('Autorisation acceptée','La banque a dit oui : +1 vie.');break;
+  case'refus':S.combo=0;event('Refus d’autorisation','La banque a dit non. Dans la vraie vie, le client peut réessayer ou changer de moyen de paiement. Combo remis à zéro.');break;
+  case'inc':S.combo=0;event('Incident technique','Un service ne répond plus ! Casse la brique XPLOIT : l’équipe Exploitation surveille la production et intervient.');break;
+  case'xploit':spawnBall();event('XPLOIT intervient','L’équipe Exploitation rétablit le flux : +1 balle.');break;
+  case'notif':S.score+=25;event('+25 points','La notification confirme le statut final au marchand.');break}
+ if(!S.bricks.some(v=>v.visible&&v.phase===b.phase))phaseDone(b.phase)}
+function update(){if(keys.left)paddle.x-=paddle.speed;if(keys.right)paddle.x+=paddle.speed;paddle.x=Math.max(0,Math.min(c.width-paddle.w,paddle.x));if(S.paddleBoost>0&&--S.paddleBoost===0)paddle.w=120;
+ for(let i=S.balls.length-1;i>=0;i--){const b=S.balls[i];b.x+=b.dx;b.y+=b.dy;if(b.x-b.r<=0){b.x=b.r;b.dx=Math.abs(b.dx)}if(b.x+b.r>=c.width){b.x=c.width-b.r;b.dx=-Math.abs(b.dx)}if(b.y-b.r<=0){b.y=b.r;b.dy=Math.abs(b.dy)}
+  if(b.dy>0&&b.y+b.r>=paddle.y&&b.y-b.r<=paddle.y+paddle.h&&b.x>=paddle.x&&b.x<=paddle.x+paddle.w){const o=(b.x-(paddle.x+paddle.w/2))/(paddle.w/2),sp=Math.hypot(b.dx,b.dy),a=o*Math.PI/3;b.dx=sp*Math.sin(a);b.dy=-Math.abs(sp*Math.cos(a));b.y=paddle.y-b.r}
+  for(const br of S.bricks){if(!br.visible)continue;if(b.x+b.r>br.x&&b.x-b.r<br.x+br.w&&b.y+b.r>br.y&&b.y-b.r<br.y+br.h){const h=Math.min(Math.abs(b.x+b.r-br.x),Math.abs(br.x+br.w-(b.x-b.r))),v=Math.min(Math.abs(b.y+b.r-br.y),Math.abs(br.y+br.h-(b.y-b.r)));if(h<v){b.dx=-b.dx;b.x+=b.dx}else{b.dy=-b.dy;b.y+=b.dy}if(br.phase===S.phase)hit(br);break}}
+  if(b.y-b.r>c.height){S.balls.splice(i,1);S.combo=0}}
+ if(!S.running)return;
+ if(S.balls.length===0){S.lives-=1;render();if(S.lives<=0){finish(false,'Plus de vies !');return}resetBalls();event('Balle perdue','Le flux de paiement repart avec une nouvelle tentative.')}
+ for(const p of S.particles){p.x+=p.dx;p.y+=p.dy;p.l-=1}S.particles=S.particles.filter(p=>p.l>0);render()}
+function rr(px,py,w,h,r){x.beginPath();x.moveTo(px+r,py);x.arcTo(px+w,py,px+w,py+h,r);x.arcTo(px+w,py+h,px,py+h,r);x.arcTo(px,py+h,px,py,r);x.arcTo(px,py,px+w,py,r);x.closePath()}
+function draw(){x.fillStyle='#2C0A64';x.fillRect(0,0,c.width,c.height);x.textAlign='center';x.fillStyle='rgba(255,255,255,.14)';x.font=F(300,22);x.fillText(S.route?R().title:'Choisis un parcours',c.width/2,34);
+ if(S.route&&S.phase<5){const r=rows-1-S.phase,yy=top+r*(bh+gap);x.strokeStyle='#FF8C50';x.lineWidth=3;rr(left-8,yy-5,c.width-2*left+16,bh+10,10);x.stroke();x.fillStyle='#FF8C50';x.font=F(700,12);x.textAlign='left';x.fillText('▶',left-26,yy+bh/2+4);x.textAlign='center'}
+ const steps=R().steps;
+ for(const br of S.bricks){if(!br.visible)continue;const locked=S.route&&br.phase>S.phase;x.globalAlpha=locked?.32:1;x.fillStyle=PH[br.phase].hex;rr(br.x,br.y,br.w,br.h,4);x.fill();
+  if(br.type!=='normal'){const neg=NEG.has(br.type);x.lineWidth=3;x.strokeStyle=neg?'#2C0A64':'#FFFFFF';x.setLineDash(neg?[6,4]:[]);rr(br.x+2,br.y+2,br.w-4,br.h-4,3);x.stroke();x.setLineDash([])}
+  x.fillStyle=PH[br.phase].ink;const l1=br.type==='normal'?PH[br.phase].tag:LABEL[br.type],l2=locked?'🔒':br.type==='normal'?steps[br.phase].short:PH[br.phase].tag;
+  x.font=F(700,14);x.fillText(l1,br.x+br.w/2,br.y+16);x.font=l2.length>10?F(600,10):F(600,11);x.fillText(l2,br.x+br.w/2,br.y+30);x.globalAlpha=1}
+ x.fillStyle='#FF8C50';rr(paddle.x,paddle.y,paddle.w,paddle.h,4);x.fill();
+ for(const b of S.balls){x.fillStyle='#fff';x.beginPath();x.arc(b.x,b.y,b.r,0,Math.PI*2);x.fill()}
+ for(const p of S.particles){x.globalAlpha=p.l/24;x.fillStyle=p.col;x.fillRect(p.x,p.y,4,4);x.globalAlpha=1}
+ if(S.paused&&quiz.hidden){x.fillStyle='rgba(44,10,100,.75)';x.fillRect(0,0,c.width,c.height);x.fillStyle='#FFFFFF';x.font=F(300,40);x.fillText('PAUSE',c.width/2,c.height/2);x.font=F(400,16);x.fillStyle='#D3D3F8';x.fillText('Appuie sur Espace pour reprendre',c.width/2,c.height/2+30)}}
+function loop(){if(!S.running)return;if(!S.paused)update();if(S.running){draw();S.raf=requestAnimationFrame(loop)}}
+function move(cx){const r=c.getBoundingClientRect();paddle.x=Math.max(0,Math.min(c.width-paddle.w,(cx-r.left)*(c.width/r.width)-paddle.w/2))}
+c.addEventListener('mousemove',e=>move(e.clientX));c.addEventListener('touchmove',e=>{e.preventDefault();if(e.touches[0])move(e.touches[0].clientX)},{passive:false});
+document.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')keys.left=true;if(e.key==='ArrowRight')keys.right=true;if(e.key===' '&&S.running&&quiz.hidden&&e.target.tagName!=='BUTTON'){e.preventDefault();S.paused=!S.paused}});
+document.addEventListener('keyup',e=>{if(e.key==='ArrowLeft')keys.left=false;if(e.key==='ArrowRight')keys.right=false});
+document.querySelectorAll('[data-route]').forEach(b=>b.addEventListener('click',()=>start(b.dataset.route)));
+$('left').addEventListener('click',()=>{paddle.x=Math.max(0,paddle.x-50)});$('right').addEventListener('click',()=>{paddle.x=Math.min(c.width-paddle.w,paddle.x+50)});
+refreshBrikBest();render();draw();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(!S.running)draw()});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Mini-jeu pédagogique : jouer le moteur anti-fraude et décider d’accepter, de vérifier ou de bloquer des paiements.">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex"><title>Chasseur de fraudes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Charte Monétique 2023 : Performance Violet #2C0A64, Cheerful Orange #FF8C50, Confidence Blue #6864E7, Security Gray #E6E6F4, White. Police Urbanist. */
+:root{--violet:#2C0A64;--blue:#6864E7;--orange:#FF8C50;--lilac:#D3D3F8;--gray:#E6E6F4;--bg:#F5F5FB;--text:#3A3350;--white:#FFFFFF;--orange-tint:#FFC6A8;--turquoise:#7FD3D8;--green:#8FD6B0}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:24px;background:var(--bg);color:var(--text);font-family:'Urbanist',Arial,sans-serif}button{font:inherit}
+.wrap{width:min(100%,1100px);margin:auto;padding:28px;border-radius:4px;background:var(--white);box-shadow:0 6px 24px rgba(44,10,100,.06)}
+.topbar-nav{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.back-portal{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:4px;background:var(--bg);color:var(--violet);font-size:.85rem;font-weight:700;text-decoration:none;border:1px solid var(--gray)}.back-portal:hover,.back-portal:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.eyebrow{margin:0 0 8px;color:var(--blue);font-size:.85rem;font-weight:600;letter-spacing:2px;text-transform:uppercase}
+h1{margin:0;color:var(--violet);font-size:clamp(2rem,4vw,3.2rem);font-weight:300;line-height:1.1}
+.intro p{max-width:830px;margin:12px 0 22px;font-size:1.02rem;line-height:1.45}.intro strong{color:var(--violet);font-weight:700}
+.panel,.game{min-width:0;padding:16px;border-radius:4px;background:var(--violet);color:var(--white)}
+.hud{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.game .hud{grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:10px}
+.stat{padding:9px 6px;border-radius:2px;background:rgba(255,255,255,.08);color:var(--lilac);font-size:.74rem;font-weight:600;text-align:center}
+.stat strong{display:block;margin-top:2px;color:var(--white);font-size:1.05rem;font-weight:700}.stat .danger{color:var(--orange)}
+.btn{padding:11px 20px;border:2px solid var(--orange);border-radius:2px;background:var(--orange);color:var(--violet);font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}
+.btn.ghost{background:transparent;color:var(--white);border-color:var(--lilac)}.btn:disabled{opacity:.4;cursor:default}
+.btn:hover:not(:disabled),.btn:focus-visible{outline:2px solid var(--white);outline-offset:2px}
+.tag{margin:0 0 5px;color:var(--orange);font-size:.72rem;font-weight:600;letter-spacing:2px;text-transform:uppercase}
+.overlay{position:fixed;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(44,10,100,.82)}.overlay[hidden]{display:none}
+.modal{width:min(100%,720px);max-height:94vh;overflow:auto;padding:28px;border:1px solid var(--blue);border-radius:4px;color:var(--white);background:var(--violet);text-align:center}
+.modal h2{margin:0 0 8px;color:var(--white);font-size:2rem;font-weight:300}.modal p{margin:0 0 10px;color:var(--lilac);line-height:1.5}.modal strong{color:var(--white)}
+.choices,.routes{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:16px}
+.choice,.route{padding:12px;border:0;border-top:6px solid var(--blue);border-radius:4px;background:var(--white);color:var(--text);text-align:left;cursor:pointer}
+.choice:hover,.choice:focus-visible,.route:hover,.route:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.choice b,.route b{display:block;color:var(--violet);font-size:.95rem;font-weight:700}.choice small,.route small{display:block;margin-top:3px;font-size:.78rem;line-height:1.35}
+.route[data-route=terminal]{border-top-color:var(--orange)}.route[data-route=apm]{border-top-color:var(--lilac)}
+.stats{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:10px 0}.stats span{padding:6px 10px;border-radius:2px;background:rgba(255,255,255,.08);color:var(--lilac);font-size:.86rem}.stats strong{color:var(--white)}
+.list{margin:12px 0 0;padding:0;list-style:none;text-align:left}.list li{margin:0 0 8px;padding:10px 12px;border-left:4px solid var(--blue);border-radius:2px;background:rgba(255,255,255,.08);color:var(--lilac);font-size:.9rem;line-height:1.4}
+.list li b{color:var(--white)}.list li.bad{border-left-color:var(--orange)}
+.toggle{display:inline-flex;align-items:center;gap:8px;margin-top:14px;color:var(--lilac);font-size:.88rem;cursor:pointer}.toggle input{width:18px;height:18px;accent-color:var(--orange)}
+.hint{margin-top:10px;color:var(--lilac);font-size:.82rem}
+.best{margin-top:6px;color:var(--orange);font-size:.85rem;font-weight:600}
+@media(max-width:600px){body{padding:10px}.wrap{padding:16px}.hud{grid-template-columns:repeat(2,1fr)}.game .hud{grid-template-columns:repeat(3,1fr)}.routes{grid-template-columns:1fr}.modal{padding:18px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<style>
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:20px;align-items:start}
+.bar{height:8px;margin:0 0 12px;overflow:hidden;border-radius:2px;background:rgba(255,255,255,.12)}.bar i{display:block;height:100%;width:100%;background:var(--orange)}
+.tx{padding:18px;border-radius:4px;background:var(--white);color:var(--violet)}
+.tx h2{display:flex;justify-content:space-between;gap:10px;margin:0 0 12px;font-size:1.3rem;font-weight:600}.tx h2 span{color:var(--blue);font-weight:700;white-space:nowrap}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.f{padding:9px 10px;border-radius:2px;background:var(--bg);font-size:.88rem;line-height:1.3}.f small{display:block;color:var(--blue);font-size:.7rem;font-weight:700;letter-spacing:1px;text-transform:uppercase}
+.f.full{grid-column:1/-1}
+.dec{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.dec button{padding:14px 8px;border:0;border-radius:4px;font-weight:700;cursor:pointer;line-height:1.25}
+.dec button small{display:block;font-weight:400;font-size:.75rem}
+.dec .ok{background:var(--green);color:var(--violet)}.dec .tds{background:var(--lilac);color:var(--violet)}.dec .ko{background:var(--orange);color:var(--violet)}
+.dec button:hover:not(:disabled),.dec button:focus-visible{outline:3px solid var(--white);outline-offset:2px}.dec button:disabled{opacity:.4;cursor:default}
+.fb{margin-top:12px;padding:14px;border-left:6px solid var(--blue);border-radius:4px;background:rgba(255,255,255,.08);color:var(--lilac);line-height:1.45}.fb[hidden]{display:none}.fb b{color:var(--white)}.fb.bad{border-left-color:var(--orange)}
+.side{display:grid;gap:12px}.box{padding:16px;border-radius:4px;background:var(--bg)}.box h2{margin:0 0 8px;color:var(--violet);font-size:1.1rem;font-weight:600}.box p,.box li{margin:0 0 6px;font-size:.88rem;line-height:1.4}.box ul{margin:0;padding-left:18px}
+.meter{display:flex;justify-content:space-between;font-size:.82rem;color:var(--violet);font-weight:600}
+@media(max-width:850px){.layout{grid-template-columns:1fr}}@media(max-width:520px){.grid{grid-template-columns:1fr}.dec{grid-template-columns:1fr}}
+</style>
+</head><body>
+<main class="wrap">
+<div class="topbar-nav"><a class="back-portal" href="index.html">← Tous les jeux</a></div>
+<header class="intro"><p class="eyebrow">Mini-jeu découverte métier</p><h1>Chasseur de fraudes</h1>
+<p>Tu es le <strong>moteur de risque</strong> de Monétique. Pour chaque paiement, tu as quelques secondes pour décider : <strong>accepter</strong>, demander une <strong>vérification 3-D Secure</strong> ou <strong>bloquer</strong>. Bloquer un vrai client, c’est aussi une erreur !</p></header>
+<section class="layout">
+<div class="panel">
+<div class="hud"><div class="stat">Paiement<strong id="n">—</strong></div><div class="stat">Score<strong id="score">0</strong></div><div class="stat">Clients bloqués<strong id="kb">0</strong></div><div class="stat">Fraudes passées<strong id="fp">0</strong></div></div>
+<div class="bar"><i id="bar"></i></div>
+<div class="tx" id="tx"><h2>En attente…</h2></div>
+<div class="dec"><button class="ok" id="bA" disabled>Accepter<small>touche A</small></button><button class="tds" id="bV" disabled>3-D Secure<small>touche V</small></button><button class="ko" id="bB" disabled>Bloquer<small>touche B</small></button></div>
+<div class="fb" id="fb" hidden></div>
+</div>
+<aside class="side">
+<div class="box"><h2>Les indices à surveiller</h2><ul><li>Montant inhabituel</li><li>Pays de la carte ≠ pays de connexion</li><li>Beaucoup d’essais en peu de temps</li><li>Nouveau client, nouvel appareil</li><li>Heure bizarre (3 h du matin)</li><li>Plusieurs adresses de livraison</li></ul></div>
+<div class="box"><h2>Les 3 décisions</h2><p><b>Accepter :</b> le paiement passe tout de suite.</p><p><b>3-D Secure :</b> le client valide dans l’appli de sa banque. Un vrai client y arrive, un fraudeur rarement. Mais ça ajoute une étape.</p><p><b>Bloquer :</b> le paiement est refusé, même si c’était un vrai client.</p></div>
+</aside>
+</section>
+</main>
+<div class="overlay" id="overlay"><div class="modal" id="modal"></div></div>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id);
+// best: A accepter, V 3-D Secure, B bloquer ; fraud: vraie nature du paiement
+const CASES=[
+{shop:'Librairie en ligne',amt:'18,00 €',card:'France',ip:'France',hour:'14 h 05',tries:'1',cust:'Client habitué (12 commandes)',dev:'Ordinateur habituel',best:'A',fraud:false,w:'Tout est normal : petit montant, client connu, même pays, appareil habituel.'},
+{shop:'Baskets de collection',amt:'1 450,00 €',card:'France',ip:'Autre continent (via VPN)',hour:'3 h 12',tries:'1',cust:'Nouveau client',dev:'Appareil jamais vu',best:'V',fraud:true,w:'Beaucoup de signaux à la fois, mais pas de preuve. Le 3-D Secure laisse passer le vrai titulaire et arrête le fraudeur qui n’a pas son téléphone.'},
+{shop:'Cartes cadeaux jeux vidéo',amt:'5,00 €',card:'Cartes différentes à chaque essai',ip:'Même adresse',hour:'2 h 40',tries:'14 en 2 minutes',cust:'Nouveau client',dev:'Même appareil',best:'B',fraud:true,w:'C’est du « card testing » : un robot teste des numéros de cartes volées avec de petits montants. On bloque.'},
+{shop:'Drive de supermarché',amt:'96,40 €',card:'France',ip:'France',hour:'19 h 30',tries:'1',cust:'Client habitué',dev:'Smartphone habituel',best:'A',fraud:false,w:'Courses du soir d’un client régulier : rien à signaler.'},
+{shop:'Billet de train',amt:'89,00 €',card:'France',ip:'Espagne',hour:'10 h 15',tries:'1',cust:'Cliente habituée',dev:'Smartphone habituel',best:'A',fraud:false,w:'Pays différent, mais même téléphone que d’habitude : la cliente est en vacances. Bloquer ferait perdre une vraie cliente.'},
+{shop:'Magasin d’électronique',amt:'2 300,00 €',card:'France',ip:'France',hour:'15 h 20',tries:'1',cust:'Nouveau client',dev:'Ordinateur',extra:'Adresse de livraison différente de l’adresse de facturation',best:'V',fraud:false,w:'Gros montant et nouvelle adresse : on vérifie avec le 3-D Secure. C’était un vrai client qui faisait livrer au bureau.'},
+{shop:'Montres de luxe',amt:'4 900,00 €',card:'6 cartes différentes',ip:'Autre continent',hour:'4 h 02',tries:'6 refus d’affilée',cust:'Nouveau client',dev:'Appareil jamais vu',best:'B',fraud:true,w:'Six refus puis changement de carte à chaque fois : quelqu’un essaie des cartes volées jusqu’à ce qu’une passe.'},
+{shop:'Abonnement streaming',amt:'9,99 €',card:'France',ip:'—',hour:'Renouvellement automatique',tries:'1',cust:'Abonné depuis 3 ans',dev:'—',best:'A',fraud:false,w:'Paiement récurrent d’un abonné fidèle : on accepte.'},
+{shop:'Boulangerie (terminal)',amt:'4,50 €',card:'France',ip:'Paiement en magasin',hour:'8 h 10',tries:'1',cust:'Sans contact',dev:'Terminal de paiement',best:'A',fraud:false,w:'Petit montant sans contact en magasin : accepté sans code, dans la limite d’un plafond.'},
+{shop:'Consoles de jeux',amt:'499,00 €',card:'Même carte',ip:'France',hour:'23 h 50',tries:'3 commandes en 10 min',cust:'Nouveau client',dev:'Ordinateur',extra:'3 adresses de livraison différentes',best:'B',fraud:true,w:'Même carte, trois commandes, trois adresses : schéma classique de revente avec une carte volée.'},
+{shop:'Fleuriste',amt:'65,00 €',card:'France',ip:'France',hour:'14 février, 22 h',tries:'1',cust:'Nouveau client',dev:'Smartphone',best:'A',fraud:false,w:'Beaucoup de nouveaux clients la veille de la Saint-Valentin : c’est un pic normal.'},
+{shop:'Bijouterie en ligne',amt:'780,00 €',card:'Pays étranger',ip:'Autre pays encore',hour:'1 h 30',tries:'1',cust:'Compte créé il y a 5 minutes',dev:'Appareil jamais vu',extra:'E-mail : xk29fj7@mail-temp.net',best:'V',fraud:true,w:'Adresse e-mail jetable, compte tout neuf, deux pays différents : on demande une vérification forte.'},
+{shop:'Recharge téléphonique',amt:'50,00 €',card:'Même carte',ip:'France',hour:'16 h',tries:'8 recharges en 1 h',cust:'Nouveau client',dev:'Même appareil',extra:'8 numéros de téléphone différents',best:'B',fraud:true,w:'Les recharges se revendent facilement : 8 en une heure vers 8 numéros, c’est une fraude.'},
+{shop:'Hôtel',amt:'340,00 €',card:'France',ip:'Italie',hour:'11 h',tries:'1',cust:'Client habitué',dev:'Smartphone habituel',extra:'Réservation à Rome',best:'A',fraud:false,w:'Le client réserve un hôtel en Italie depuis l’Italie : c’est cohérent.'},
+{shop:'Boutique de mode',amt:'150,00 €',card:'France',ip:'France',hour:'21 h',tries:'1',cust:'Cliente habituée',dev:'Nouvel appareil',extra:'Nouvelle adresse de livraison',best:'V',fraud:false,w:'Cliente connue mais nouvel appareil et nouvelle adresse : peut-être un compte piraté. Le 3-D Secure lève le doute.'},
+{shop:'Parapharmacie en ligne',amt:'42,80 €',card:'France',ip:'France',hour:'11 h 25',tries:'1',cust:'Cliente habituée (9 commandes)',dev:'Smartphone habituel',best:'A',fraud:false,w:'Panier cohérent, cliente fidèle, appareil et pays habituels : exemption frictionless idéale.'},
+{shop:'Plateforme crypto / Cartes prépayées',amt:'950,00 €',card:'Belgique',ip:'Proxy anonyme (Tor)',hour:'2 h 18',tries:'4 en 3 min',cust:'Compte créé il y a 2 min',dev:'Navigateur maquillé',extra:'Produit immatériel livré instantanément par e-mail',best:'B',fraud:true,w:'Actif revendable instantanément + proxy Tor + rafale d’essais à 2 h du matin : blocage immédiat.'},
+{shop:'Magasin de bricolage (Click & Collect)',amt:'620,00 €',card:'France',ip:'France',hour:'18 h 40',tries:'1',cust:'Nouveau client',dev:'Smartphone',extra:'Retrait en magasin avec pièce d’identité',best:'V',fraud:false,w:'Montant élevé pour un 1er achat : une vérification 3-D Secure sécurise la transaction sans bloquer ce vrai client.'},
+{shop:'Compagnie aérienne',amt:'1 180,00 €',card:'France (Carte Corporate)',ip:'Allemagne',hour:'9 h 10',tries:'1',cust:'Compte entreprise vérifié',dev:'PC professionnel connu',extra:'Vol Francfort → Paris réservé au nom du porteur',best:'A',fraud:false,w:'Déplacement professionnel cohérent sur un appareil déjà reconnu et au nom du titulaire.'},
+{shop:'Billetterie concert',amt:'320,00 €',card:'Espagne',ip:'Pays-Bas',hour:'3 h 45',tries:'1',cust:'Client habitué (inactif depuis 2 ans)',dev:'Nouvel appareil',extra:'Mot de passe modifié il y a 90 secondes + nouvel e-mail',best:'V',fraud:true,w:'Prise de contrôle de compte (Account Takeover) probable : exiger un 3-D Secure fort arrête le pirate qui n’a pas l’appli bancaire.'},
+{shop:'Vêtements de sport',amt:'115,00 €',card:'France',ip:'France',hour:'20 h 15',tries:'2 (1 faute de frappe CVV puis OK)',cust:'Client habitué',dev:'Ordinateur habituel',best:'A',fraud:false,w:'Une simple erreur de saisie corrigée par un client fidèle sur son PC habituel n’est pas une fraude.'},
+{shop:'Location de voiture',amt:'890,00 €',card:'Carte prépayée étrangère',ip:'Autre pays',hour:'0 h 55',tries:'5 cartes testées',cust:'Nouveau client',dev:'Émulateur Android',extra:'Prise du véhicule dès l’ouverture à 6 h',best:'B',fraud:true,w:'Émulateur + 5 cartes différentes en pleine nuit : tentative organisée de fraude.'},
+{shop:'Opticien en ligne',amt:'260,00 €',card:'France',ip:'France',hour:'14 h 50',tries:'1',cust:'Nouvelle cliente',dev:'Tablette',extra:'Livraison en point relais proche du code postal de facturation',best:'V',fraud:false,w:'Première commande au-dessus de 200 € : un 3-D Secure valide sereinement cette vraie cliente.'},
+{shop:'Dons association caritative',amt:'1,00 €',card:'22 cartes à la suite',ip:'Même serveur cloud',hour:'4 h 30',tries:'22 en 90 secondes',cust:'Invité sans compte',dev:'Script automatisé',best:'B',fraud:true,w:'Les fraudeurs utilisent souvent les formulaires de dons de 1 € pour tester si des milliers de cartes volées sont actives (carding).'},
+{shop:'Épicerie bio',amt:'54,20 €',card:'France',ip:'Suisse (zone frontalière)',hour:'17 h 35',tries:'1',cust:'Client habitué (frontalier)',dev:'Smartphone habituel',best:'A',fraud:false,w:'Client frontalier habitué dont l’opérateur mobile bascule parfois sur une antenne suisse : profil sain.'},
+{shop:'Smartphone haut de gamme (3× sans frais)',amt:'1 299,00 €',card:'France (expire le mois prochain)',ip:'France',hour:'22 h 40',tries:'1',cust:'Nouveau client',dev:'Smartphone',extra:'Livraison express 24 h chez un tiers dans une autre région',best:'V',fraud:true,w:'Produit très convoité + carte proche d’expiration (souvent incompatible 3×) + livraison tiers : 3-D Secure indispensable.'}
+
+];
+const N=12;let SEC=10,modeLabel='Standard';
+
+function jitterAmt(amtStr){
+  const m=amtStr.match(/^([\d\s]+),(\d{2})\s*€$/);
+  if(!m)return amtStr;
+  const base=parseInt(m[1].replace(/\s/g,''),10);
+  if(base<=5)return amtStr;
+  const delta=Math.round(base*(Math.random()*0.16-0.08));
+  const v=Math.max(2,base+delta);
+  return v.toString().replace(/\B(?=(\d{3})+(?!\d))/g,' ')+','+m[2]+' €';
+}
+
+const PTS={A:{A:10,V:5,B:0},V:{A:0,V:10,B:3},B:{A:0,V:3,B:10}};
+const LABEL={A:'Accepter',V:'3-D Secure',B:'Bloquer'};
+let deck=[],i=0,score=0,kb=0,fp=0,left=SEC,last=0,raf=0,waiting=false,errors=[];
+const shuffle=a=>{for(let k=a.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[a[k],a[j]]=[a[j],a[k]]}return a};
+function f(lbl,v,full){return '<div class="f'+(full?' full':'')+'"><small>'+lbl+'</small>'+v+'</div>'}
+function show(){const c=deck[i];$('n').textContent=(i+1)+' / '+N;
+ $('tx').innerHTML='<h2>'+c.shop+'<span>'+c.amt+'</span></h2><div class="grid">'+f('Pays de la carte',c.card)+f('Connexion depuis',c.ip)+f('Heure',c.hour)+f('Tentatives',c.tries)+f('Client',c.cust)+f('Appareil',c.dev)+(c.extra?f('À noter',c.extra,true):'')+'</div>';
+ $('fb').hidden=true;setBtns(true);left=SEC;last=performance.now();waiting=true;cancelAnimationFrame(raf);raf=requestAnimationFrame(tick)}
+function setBtns(on){['bA','bV','bB'].forEach(b=>$(b).disabled=!on)}
+function tick(now){if(!waiting)return;left-=(now-last)/1000;last=now;$('bar').style.width=Math.max(0,left/SEC*100)+'%';
+ if(left<=0){decide('A',true);return}raf=requestAnimationFrame(tick)}
+function decide(d,timeout){if(!waiting)return;waiting=false;setBtns(false);const c=deck[i];const p=PTS[c.best][d];score+=p;
+ let res='';if(d==='B'&&!c.fraud){kb++;res='Tu as bloqué un vrai client.'}else if(d==='A'&&c.fraud){fp++;res='Une fraude est passée.'}
+ if(p<10)errors.push({c,d});
+ $('score').textContent=score;$('kb').textContent=kb;$('fp').textContent=fp;
+ const fb=$('fb');fb.className='fb'+(p<10?' bad':'');fb.hidden=false;
+ fb.innerHTML=(timeout?'<b>Trop tard !</b> Le système a appliqué la règle par défaut : accepter.<br>':'')+'<b>'+(p===10?'Bonne décision':'Ta décision : '+LABEL[d]+' · la meilleure : '+LABEL[c.best])+' (+'+p+')</b><br>'+(res?res+' ':'')+(c.fraud?'C’était une fraude. ':'C’était un vrai client. ')+c.w+'<br><button class="btn" id="next" style="margin-top:10px">'+(i===N-1?'Voir le bilan':'Paiement suivant')+'</button>';
+ $('next').onclick=next;$('next').focus()}
+function next(){i++;if(i>=N)end();else show()}
+function end(){const best=+(localStorage.getItem('chasseur-fraudes-best')||0);if(score>best)localStorage.setItem('chasseur-fraudes-best',score);
+ let h='<p class="tag">Bilan du moteur de risque</p><h2>'+score+' / '+(N*10)+' points</h2><div class="stats"><span>Vrais clients bloqués <strong>'+kb+'</strong></span><span>Fraudes passées <strong>'+fp+'</strong></span><span>Décisions parfaites <strong>'+(N-errors.length)+' / '+N+'</strong></span></div>';
+ h+='<p class="best">'+(score>best?'Nouveau record !':'Record : '+best+' points')+'</p>';
+ h+='<p>Un moteur de risque cherche toujours un <strong>équilibre</strong> : trop sévère, il fait fuir les vrais clients ; trop gentil, il laisse passer les fraudeurs. Le <strong>3-D Secure</strong> sert à lever le doute quand on n’est pas sûr.</p>';
+ if(errors.length){h+='<ul class="list">'+errors.map(e=>'<li class="bad"><b>'+e.c.shop+' ('+e.c.amt+') : '+LABEL[e.d]+' → mieux : '+LABEL[e.c.best]+'</b><br>'+e.c.w+'</li>').join('')+'</ul>'}
+ h+='<button class="btn" id="go" style="margin-top:14px">Rejouer</button>';$('modal').innerHTML=h;$('overlay').hidden=false;$('go').onclick=start}
+function start(){deck=shuffle(CASES.map(x=>({...x,amt:jitterAmt(x.amt)}))).slice(0,N);i=0;score=kb=fp=0;errors=[];['score','kb','fp'].forEach(k=>$(k).textContent=0);$('overlay').hidden=true;show()}
+function home(){const best=localStorage.getItem('chasseur-fraudes-best');
+ $('modal').innerHTML='<h2>Chasseur de fraudes</h2><p>'+N+' paiements, '+SEC+' secondes chacun ('+modeLabel+'). Lis les indices et décide. Si le temps est écoulé, le paiement est accepté automatiquement.</p><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0;"><button type="button" class="btn '+(SEC===10?'':'ghost')+'" id="mStd">Standard (10 s)</button><button type="button" class="btn '+(SEC===6.5?'':'ghost')+'" id="mFast">Rapide (6,5 s)</button><button type="button" class="btn '+(SEC===4.5?'':'ghost')+'" id="mExp">Expert (4,5 s)</button></div><p><strong>Accepter</strong> (A) · <strong>3-D Secure</strong> (V) · <strong>Bloquer</strong> (B)</p>'+(best?'<p class="best">Record : '+best+' points</p>':'')+'<button class="btn" id="go">Commencer</button>';if($('mStd'))$('mStd').onclick=()=>{SEC=10;modeLabel='Standard';home()};if($('mFast'))$('mFast').onclick=()=>{SEC=6.5;modeLabel='Rapide';home()};if($('mExp'))$('mExp').onclick=()=>{SEC=4.5;modeLabel='Expert';home()};
+ $('overlay').hidden=false;$('go').onclick=start}
+$('bA').onclick=()=>decide('A');$('bV').onclick=()=>decide('V');$('bB').onclick=()=>decide('B');
+document.addEventListener('keydown',e=>{if(!waiting)return;const k=e.key.toLowerCase();if(k==='a')decide('A');else if(k==='v')decide('V');else if(k==='b')decide('B')});
+home();
+})();
+</script>
+</body></html>

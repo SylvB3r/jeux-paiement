@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Mini-jeu pédagogique : remettre dans l’ordre les étapes d’un paiement.">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex"><title>Remets le paiement dans l’ordre</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Charte Monétique 2023 : Performance Violet #2C0A64, Cheerful Orange #FF8C50, Confidence Blue #6864E7, Security Gray #E6E6F4, White. Police Urbanist. */
+:root{--violet:#2C0A64;--blue:#6864E7;--orange:#FF8C50;--lilac:#D3D3F8;--gray:#E6E6F4;--bg:#F5F5FB;--text:#3A3350;--white:#FFFFFF;--orange-tint:#FFC6A8;--turquoise:#7FD3D8;--green:#8FD6B0}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:24px;background:var(--bg);color:var(--text);font-family:'Urbanist',Arial,sans-serif}button{font:inherit}
+.wrap{width:min(100%,1100px);margin:auto;padding:28px;border-radius:4px;background:var(--white);box-shadow:0 6px 24px rgba(44,10,100,.06)}
+.topbar-nav{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.back-portal{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:4px;background:var(--bg);color:var(--violet);font-size:.85rem;font-weight:700;text-decoration:none;border:1px solid var(--gray)}.back-portal:hover,.back-portal:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.eyebrow{margin:0 0 8px;color:var(--blue);font-size:.85rem;font-weight:600;letter-spacing:2px;text-transform:uppercase}
+h1{margin:0;color:var(--violet);font-size:clamp(2rem,4vw,3.2rem);font-weight:300;line-height:1.1}
+.intro p{max-width:830px;margin:12px 0 22px;font-size:1.02rem;line-height:1.45}.intro strong{color:var(--violet);font-weight:700}
+.panel,.game{min-width:0;padding:16px;border-radius:4px;background:var(--violet);color:var(--white)}
+.hud{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.game .hud{grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:10px}
+.stat{padding:9px 6px;border-radius:2px;background:rgba(255,255,255,.08);color:var(--lilac);font-size:.74rem;font-weight:600;text-align:center}
+.stat strong{display:block;margin-top:2px;color:var(--white);font-size:1.05rem;font-weight:700}.stat .danger{color:var(--orange)}
+.btn{padding:11px 20px;border:2px solid var(--orange);border-radius:2px;background:var(--orange);color:var(--violet);font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}
+.btn.ghost{background:transparent;color:var(--white);border-color:var(--lilac)}.btn:disabled{opacity:.4;cursor:default}
+.btn:hover:not(:disabled),.btn:focus-visible{outline:2px solid var(--white);outline-offset:2px}
+.tag{margin:0 0 5px;color:var(--orange);font-size:.72rem;font-weight:600;letter-spacing:2px;text-transform:uppercase}
+.overlay{position:fixed;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(44,10,100,.82)}.overlay[hidden]{display:none}
+.modal{width:min(100%,720px);max-height:94vh;overflow:auto;padding:28px;border:1px solid var(--blue);border-radius:4px;color:var(--white);background:var(--violet);text-align:center}
+.modal h2{margin:0 0 8px;color:var(--white);font-size:2rem;font-weight:300}.modal p{margin:0 0 10px;color:var(--lilac);line-height:1.5}.modal strong{color:var(--white)}
+.choices,.routes{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:16px}
+.choice,.route{padding:12px;border:0;border-top:6px solid var(--blue);border-radius:4px;background:var(--white);color:var(--text);text-align:left;cursor:pointer}
+.choice:hover,.choice:focus-visible,.route:hover,.route:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.choice b,.route b{display:block;color:var(--violet);font-size:.95rem;font-weight:700}.choice small,.route small{display:block;margin-top:3px;font-size:.78rem;line-height:1.35}
+.route[data-route=terminal]{border-top-color:var(--orange)}.route[data-route=apm]{border-top-color:var(--lilac)}
+.stats{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:10px 0}.stats span{padding:6px 10px;border-radius:2px;background:rgba(255,255,255,.08);color:var(--lilac);font-size:.86rem}.stats strong{color:var(--white)}
+.list{margin:12px 0 0;padding:0;list-style:none;text-align:left}.list li{margin:0 0 8px;padding:10px 12px;border-left:4px solid var(--blue);border-radius:2px;background:rgba(255,255,255,.08);color:var(--lilac);font-size:.9rem;line-height:1.4}
+.list li b{color:var(--white)}.list li.bad{border-left-color:var(--orange)}
+.toggle{display:inline-flex;align-items:center;gap:8px;margin-top:14px;color:var(--lilac);font-size:.88rem;cursor:pointer}.toggle input{width:18px;height:18px;accent-color:var(--orange)}
+.hint{margin-top:10px;color:var(--lilac);font-size:.82rem}
+.best{margin-top:6px;color:var(--orange);font-size:.85rem;font-weight:600}
+@media(max-width:600px){body{padding:10px}.wrap{padding:16px}.hud{grid-template-columns:repeat(2,1fr)}.game .hud{grid-template-columns:repeat(3,1fr)}.routes{grid-template-columns:1fr}.modal{padding:18px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<style>
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:20px;align-items:start}
+.frise{display:grid;gap:6px;counter-reset:s}
+.slot{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 10px;border:2px dashed rgba(211,211,248,.45);border-radius:4px;color:var(--lilac);font-size:.9rem}
+.slot .n{display:grid;width:26px;height:26px;flex:none;place-items:center;border-radius:2px;background:rgba(255,255,255,.12);color:var(--white);font-weight:700}
+.slot.over{border-color:var(--orange)}
+.pioche{display:flex;flex-wrap:wrap;gap:8px;min-height:60px;margin-top:14px;padding:10px;border-radius:4px;background:rgba(255,255,255,.06)}
+.card{display:flex;flex-direction:column;gap:2px;padding:9px 12px;border:2px solid transparent;border-radius:4px;background:var(--white);color:var(--violet);font-weight:600;font-size:.9rem;text-align:left;cursor:grab;line-height:1.3}
+.slot .card{flex:1}.card small{font-size:.68rem;font-weight:700;letter-spacing:1px;opacity:.75}
+.card:hover,.card:focus-visible{border-color:var(--orange);outline:none}
+.card.good{border-color:var(--blue)}.card.good::after{content:"✓ bien placé";font-size:.72rem;color:var(--blue)}
+.card.bad{background:var(--orange-tint);border-color:var(--orange)}.card.bad::after{content:"✗ pas à sa place";font-size:.72rem}
+.card.locked{cursor:default}
+.ph-INIT{background:#6864E7!important;color:#fff!important}.ph-RISK{background:#FF8C50!important}.ph-AUTH{background:#D3D3F8!important}.ph-FIN{background:#7FD3D8!important}.ph-ASYNC{background:#8FD6B0!important}
+.side{display:grid;gap:12px}.box{padding:16px;border-radius:4px;background:var(--bg)}.box h2{margin:0 0 8px;color:var(--violet);font-size:1.1rem;font-weight:600}.box p{margin:0 0 8px;font-size:.9rem;line-height:1.45}
+.legend{display:grid;gap:5px;font-size:.82rem}.legend span{display:flex;align-items:center;gap:8px}.legend i{width:16px;height:16px;border-radius:2px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.msg{min-height:22px;margin-top:10px;color:var(--orange);font-weight:600;font-size:.9rem}
+@media(max-width:850px){.layout{grid-template-columns:1fr}}
+</style>
+</head><body>
+<main class="wrap">
+<div class="topbar-nav"><a class="back-portal" href="index.html">← Tous les jeux</a></div>
+<header class="intro"><p class="eyebrow">Mini-jeu découverte métier</p><h1>Remets le paiement dans l’ordre</h1>
+<p>Un paiement passe par plusieurs étapes avant que l’argent arrive chez le marchand. Clique (ou glisse) les cartes pour les ranger <strong>dans le bon ordre</strong>, puis vérifie. Attention : <strong>une ou deux cartes pièges</strong> tirées au sort se glissent dans la pioche à chaque partie !</p></header>
+<section class="layout">
+<div class="panel">
+<div class="hud"><div class="stat">Niveau<strong id="lvl">—</strong></div><div class="stat">Temps<strong id="time">0 s</strong></div><div class="stat">Essais<strong id="tries">0</strong></div><div class="stat">Score<strong id="score">0</strong></div></div>
+<p class="tag" id="chan">Parcours</p>
+<div class="frise" id="frise"></div>
+<div class="pioche" id="pioche" aria-label="Pioche"></div>
+<div class="actions"><button class="btn" id="check" disabled>Vérifier l’ordre</button><button class="btn ghost" id="reset">Tout remettre dans la pioche</button></div>
+<div class="msg" id="msg" role="status"></div>
+</div>
+<aside class="side">
+<div class="box"><h2>Comment jouer</h2><p>Clique une carte de la pioche : elle va dans la première case libre. Clique une carte placée pour la renvoyer dans la pioche. Sur ordinateur, tu peux aussi les glisser.</p><p>Les cartes bien placées restent verrouillées après la vérification.</p></div>
+<div class="box"><h2>Les 5 phases</h2><div class="legend"><span><i class="ph-INIT"></i>INIT · la transaction est créée</span><span><i class="ph-RISK"></i>RISK · on vérifie que c’est bien le client</span><span><i class="ph-AUTH"></i>AUTH · la banque dit oui ou non</span><span><i class="ph-FIN"></i>FIN · l’argent bouge vraiment</span><span><i class="ph-ASYNC"></i>ASYNC · tout le monde est prévenu</span></div></div>
+</aside>
+</section>
+</main>
+<div class="overlay" id="overlay"><div class="modal" id="modal"></div></div>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id);
+const LEVELS=[
+{id:'online',label:'Online',desc:'Achat sur un site web, carte non présentée.',cards:[
+{t:'Le client valide son panier et saisit sa carte',p:'INIT',w:'Tout commence chez le marchand : le client choisit et clique sur « Payer ».'},
+{t:'Monétique crée la transaction',p:'INIT',w:'La transaction reçoit un numéro unique : on pourra la suivre jusqu’au bout.'},
+{t:'Contrôle anti-fraude et 3-D Secure',p:'RISK',w:'On vérifie que c’est bien le titulaire de la carte (code dans l’appli de la banque).'},
+{t:'La banque du client autorise le paiement',p:'AUTH',w:'Statut AUTHORIZED : la banque réserve l’argent, mais il n’a pas encore bougé.'},
+{t:'Le marchand reçoit une notification',p:'ASYNC',w:'Monétique prévient le site du marchand que le paiement est accepté.'},
+{t:'Capture : le marchand expédie et encaisse',p:'FIN',w:'Statut CAPTURED : l’argent est vraiment demandé à la banque du client.'},
+{t:'L’argent est versé au marchand',p:'FIN',w:'Statut PAID OUT : quelques jours plus tard, le marchand reçoit l’argent sur son compte.'}],
+trap:{t:'Le marchand reçoit l’argent dès le clic sur « Payer »',w:'Faux : autorisé ≠ capturé ≠ versé. L’argent arrive chez le marchand bien plus tard.'}},
+{id:'terminal',label:'En magasin',desc:'Paiement au terminal de carte bancaire.',cards:[
+{t:'Le vendeur saisit le montant sur la caisse',p:'INIT',w:'La caisse connaît le montant du ticket.'},
+{t:'La caisse envoie la demande au terminal (Terminal API)',p:'INIT',w:'Le logiciel de caisse « parle » au terminal grâce à l’API de Monétique.'},
+{t:'Le client approche sa carte et tape son code PIN',p:'RISK',w:'En magasin, c’est le code PIN (ou le sans-contact plafonné) qui prouve que c’est le client.'},
+{t:'La banque du client autorise le paiement',p:'AUTH',w:'La banque répond en quelques secondes.'},
+{t:'Capture automatique (Debit auto-capture)',p:'FIN',w:'En magasin, le client repart avec son achat : la capture est automatique.'},
+{t:'Le terminal affiche « Paiement accepté » et la caisse reçoit la réponse',p:'ASYNC',w:'Réponse immédiate (Sync 200) ou un peu plus tard (Async 202).'},
+{t:'L’argent est versé au magasin',p:'FIN',w:'Comme en ligne, le versement arrive quelques jours plus tard.'}],
+trap:{t:'Le client reçoit un code 3-D Secure par SMS pour valider',w:'Faux : le 3-D Secure sert aux achats en ligne. En magasin, c’est le code PIN.'}},
+{id:'apm',label:'APM',desc:'Moyen de paiement alternatif (portefeuille, virement instantané…).',cards:[
+{t:'Le client choisit un portefeuille en ligne comme moyen de paiement',p:'INIT',w:'APM = Alternative Payment Method : autre chose qu’une carte bancaire.'},
+{t:'Monétique crée la transaction',p:'INIT',w:'Même départ que pour une carte.'},
+{t:'Le client est redirigé vers le site du provider',p:'RISK',w:'Le client quitte le site du marchand pour aller chez le fournisseur du moyen de paiement.'},
+{t:'Le client se connecte et valide chez le provider',p:'RISK',w:'C’est le provider qui vérifie l’identité du client (mot de passe, appli…).'},
+{t:'Le provider accepte le paiement',p:'AUTH',w:'Le provider joue ici le rôle de la banque.'},
+{t:'Le client revient sur le site du marchand',p:'ASYNC',w:'Il voit une page « merci », mais la confirmation officielle peut arriver après.'},
+{t:'Le provider envoie une notification asynchrone à Monétique, puis au marchand',p:'ASYNC',w:'C’est cette notification qui fait foi : elle peut arriver quelques secondes ou minutes plus tard.'},
+{t:'L’argent est versé au marchand',p:'FIN',w:'Après réconciliation par les équipes Finance et Reconciliation.'}],
+trap:{t:'La banque demande au client son code PIN',w:'Faux : il n’y a ni carte ni terminal ici, la validation se fait chez le provider.'}}
+];
+
+const EXTRA_TRAPS={
+  online:[
+    {t:'Le marchand reçoit l’argent dès le clic sur « Payer »',w:'Faux : autorisé ≠ capturé ≠ versé. L’argent arrive chez le marchand plusieurs jours plus tard.'},
+    {t:'Le client envoie son code PIN de carte par e-mail au marchand',w:'Faux : on ne donne jamais son code PIN en ligne ! Sur le web, on utilise le cryptogramme (CVV) et 3-D Secure.'},
+    {t:'Monétique expédie directement le colis depuis son entrepôt',w:'Faux : Monétique gère le flux de paiement et notifie le marchand, qui prépare et expédie lui-même le colis.'},
+    {t:'La capture se fait avant même que la banque autorise le paiement',w:'Faux : impossible de capturer une somme qui n’a pas d’abord été autorisée par la banque du porteur.'}
+  ],
+  terminal:[
+    {t:'Le client reçoit un code 3-D Secure par SMS pour valider au comptoir',w:'Faux : le 3-D Secure sert aux achats en ligne (CNP). En magasin, c’est la puce EMV + code PIN ou NFC.'},
+    {t:'Le caissier recopie le numéro complet de la carte sur un cahier',w:'Faux et interdit (norme PCI-DSS) : le terminal chiffre immédiatement les données de la carte.'},
+    {t:'L’argent sort du terminal pour aller directement dans le tiroir-caisse',w:'Faux : les paiements carte passent par l’acquéreur et sont reversés sur le compte bancaire du magasin.'},
+    {t:'La banque autorise le paiement avant que le client présente sa carte',w:'Faux : le terminal doit d’abord lire la puce ou le sans-contact avant d’interroger la banque.'}
+  ],
+  apm:[
+    {t:'La banque demande au client de taper son code PIN sur un terminal magasin',w:'Faux : il n’y a ni carte physique ni TPE ici, la validation se fait dans l’univers du provider APM.'},
+    {t:'Le marchand encaisse les fonds sans attendre la confirmation du provider',w:'Faux : tant que le provider n’a pas validé et notifié le paiement, rien n’est garanti.'},
+    {t:'Le client saisit les 16 chiffres d’une carte bancaire obligatoire',w:'Faux : un APM permet justement de payer autrement (wallet, virement instantané, paiement fractionné…).'},
+    {t:'La réconciliation a lieu avant même que le client choisisse comment payer',w:'Faux : la réconciliation intervient en fin de chaîne (FIN) pour rapprocher les fonds reçus des transactions.'}
+  ]
+};
+let expertTraps=false;
+
+let L=0,pool=[],slots=[],tries=0,t0=0,elapsed=0,timer=null,total=0,results=[],help=false,activeTraps=[];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function cardEl(c,where,i){const b=document.createElement('button');b.className='card';b.type='button';
+ b.innerHTML=(help&&!c.trap?'<small>'+c.p+'</small>':'')+c.t;
+ if(help&&!c.trap)b.classList.add('ph-'+c.p);
+ if(where==='slot'){if(c.state)b.classList.add(c.state);if(c.state==='good'){b.classList.add('locked','ph-'+c.p);b.innerHTML='<small>'+c.p+'</small>'+c.t}}
+ b.draggable=!(c.state==='good');
+ b.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',where+':'+i)});
+ b.onclick=()=>where==='pool'?place(i):unplace(i);return b}
+function render(){const f=$('frise'),p=$('pioche');f.innerHTML='';p.innerHTML='';
+ slots.forEach((c,i)=>{const s=document.createElement('div');s.className='slot';s.innerHTML='<span class="n">'+(i+1)+'</span>';
+  if(c)s.appendChild(cardEl(c,'slot',i));else s.insertAdjacentHTML('beforeend','<span>Case libre</span>');
+  s.addEventListener('dragover',e=>{e.preventDefault();s.classList.add('over')});s.addEventListener('dragleave',()=>s.classList.remove('over'));
+  s.addEventListener('drop',e=>{e.preventDefault();s.classList.remove('over');const [w,k]=e.dataTransfer.getData('text/plain').split(':');drop(w,+k,i)});
+  f.appendChild(s)});
+ pool.forEach((c,i)=>p.appendChild(cardEl(c,'pool',i)));
+ if(!pool.length)p.innerHTML='<span class="hint">Pioche vide</span>';
+ $('check').disabled=slots.some(s=>!s);$('tries').textContent=tries}
+function place(i){const k=slots.indexOf(null);if(k<0){msg('Toutes les cases sont pleines : retire d’abord une carte.');return}slots[k]=pool.splice(i,1)[0];slots[k].state='';msg('');render()}
+function unplace(i){const c=slots[i];if(!c||c.state==='good')return;c.state='';pool.push(c);slots[i]=null;render()}
+function drop(w,k,target){if(slots[target]&&slots[target].state==='good')return;let c;
+ if(w==='pool'){c=pool.splice(k,1)[0]}else{if(k===target)return;c=slots[k];if(!c||c.state==='good')return;slots[k]=null}
+ if(slots[target]){slots[target].state='';if(w==='slot'&&slots[k]===null){slots[k]=slots[target]}else pool.push(slots[target])}
+ c.state='';slots[target]=c;render()}
+function msg(t){$('msg').textContent=t}
+function start(i){L=i;const lv=LEVELS[L];tries=0;
+ const tPool=shuffle([...(EXTRA_TRAPS[lv.id]||[lv.trap])]);
+ activeTraps=tPool.slice(0,expertTraps?2:1).map(x=>({...x,trap:true,k:-1}));
+ pool=shuffle([...lv.cards.map((c,k)=>({...c,k})),...activeTraps]);slots=lv.cards.map(()=>null);
+ $('lvl').textContent=(L+1)+' / 3';$('chan').textContent='Parcours '+lv.label+' · '+lv.desc;msg('');
+ t0=performance.now();elapsed=0;clearInterval(timer);timer=setInterval(()=>{elapsed=Math.round((performance.now()-t0)/1000);$('time').textContent=elapsed+' s'},250);
+ $('overlay').hidden=true;render()}
+function same(a,b){return a.t===b.t}
+function check(){tries++;const lv=LEVELS[L];let ok=0;
+ slots.forEach((c,i)=>{const good=!c.trap&&(c.k===i||same(c,lv.cards[i])||(c.p===lv.cards[i].p&&c.t===lv.cards[i].t));c.state=good?'good':'bad';if(good)ok++});
+ render();
+ if(ok===slots.length){clearInterval(timer);const pts=Math.max(20,100-15*(tries-1)-Math.floor(elapsed/4))+(expertTraps?25:0);total+=pts;results.push({lv:lv.label,pts,tries,elapsed});$('score').textContent=total;setTimeout(()=>win(pts),500);return}
+ msg(ok+' carte(s) bien placée(s) sur '+slots.length+'. Les cartes orange vont retourner dans la pioche.');
+ setTimeout(()=>{slots.forEach((c,i)=>{if(c&&c.state==='bad'){c.state='';pool.push(c);slots[i]=null}});render()},1400)}
+function win(pts){const lv=LEVELS[L];const last=L===LEVELS.length-1;
+ let h='<p class="tag">Parcours '+lv.label+' réussi</p><h2>Bravo ! +'+pts+' points</h2><div class="stats"><span>Essais <strong>'+tries+'</strong></span><span>Temps <strong>'+elapsed+' s</strong></span></div><ul class="list">';
+ lv.cards.forEach((c,i)=>h+='<li><b>'+(i+1)+'. ['+c.p+'] '+c.t+'</b><br>'+c.w+'</li>');
+ activeTraps.forEach(tr=>{h+='<li class="bad"><b>Carte piège évitée : '+tr.t+'</b><br>'+tr.w+'</li>'});h+='</ul>';
+ h+=last?'<button class="btn" id="go" style="margin-top:14px">Voir mon résultat</button>':'<button class="btn" id="go" style="margin-top:14px">Niveau suivant : '+LEVELS[L+1].label+'</button>';
+ $('modal').innerHTML=h;$('overlay').hidden=false;$('go').onclick=()=>last?finish():start(L+1);$('go').focus()}
+function finish(){const best=+(localStorage.getItem('ordre-paiement-best')||0);if(total>best)localStorage.setItem('ordre-paiement-best',total);
+ let h='<p class="tag">Fin de partie</p><h2>'+total+' points</h2><div class="stats">'+results.map(r=>'<span>'+r.lv+' <strong>'+r.pts+'</strong></span>').join('')+'</div>';
+ h+='<p class="best">'+(total>best?'Nouveau record !':'Record : '+best+' points')+'</p>';
+ h+='<p>À retenir : <strong>autorisé ≠ capturé ≠ versé</strong>. Quand la banque dit « oui », l’argent n’a pas encore bougé. Il arrive chez le marchand plusieurs jours après.</p>';
+ h+='<button class="btn" id="go">Rejouer</button>';$('modal').innerHTML=h;$('overlay').hidden=false;$('go').onclick=home}
+function home(){total=0;results=[];$('score').textContent=0;clearInterval(timer);
+ const best=localStorage.getItem('ordre-paiement-best');
+ let h='<h2>Remets le paiement dans l’ordre</h2><p>3 niveaux : paiement en ligne, en magasin, puis avec un moyen de paiement alternatif (APM). Moins tu fais d’essais et plus tu es rapide, plus tu marques de points.</p>';
+ if(best)h+='<p class="best">Record : '+best+' points</p>';
+ h+='<div style="display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:8px;"><label class="toggle" style="margin-top:0;"><input type="checkbox" id="help"'+(help?' checked':'')+'> Mode aide : afficher la couleur de la phase sur les cartes</label><label class="toggle" style="margin-top:0;"><input type="checkbox" id="expTrap"'+(expertTraps?' checked':'')+'> Mode Expert : 2 cartes pièges aléatoires par manche (+25 pts/niveau)</label></div><div class="choices"><button class="choice" id="go"><b>Parcours complet (3 niveaux)</b><small>Online → Magasin → APM</small></button></div>';
+ $('modal').innerHTML=h;$('overlay').hidden=false;$('help').onchange=e=>help=e.target.checked;if($('expTrap'))$('expTrap').onchange=e=>expertTraps=e.target.checked;$('go').onclick=()=>start(0)}
+$('check').onclick=check;
+$('reset').onclick=()=>{slots.forEach((c,i)=>{if(c&&c.state!=='good'){c.state='';pool.push(c);slots[i]=null}});render()};
+home();
+})();
+</script>
+</body></html>

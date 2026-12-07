@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Mini-jeu pédagogique : défendre le serveur de paiement contre des attaques en plaçant les bonnes protections.">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex"><title>Défends le serveur de paiement</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Charte Monétique 2023 : Performance Violet #2C0A64, Cheerful Orange #FF8C50, Confidence Blue #6864E7, Security Gray #E6E6F4, White. Police Urbanist. */
+:root{--violet:#2C0A64;--blue:#6864E7;--orange:#FF8C50;--lilac:#D3D3F8;--gray:#E6E6F4;--bg:#F5F5FB;--text:#3A3350;--white:#FFFFFF;--orange-tint:#FFC6A8;--turquoise:#7FD3D8;--green:#8FD6B0}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:24px;background:var(--bg);color:var(--text);font-family:'Urbanist',Arial,sans-serif}button{font:inherit}
+.wrap{width:min(100%,1100px);margin:auto;padding:28px;border-radius:4px;background:var(--white);box-shadow:0 6px 24px rgba(44,10,100,.06)}
+.topbar-nav{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.back-portal{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:4px;background:var(--bg);color:var(--violet);font-size:.85rem;font-weight:700;text-decoration:none;border:1px solid var(--gray)}.back-portal:hover,.back-portal:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.eyebrow{margin:0 0 8px;color:var(--blue);font-size:.85rem;font-weight:600;letter-spacing:2px;text-transform:uppercase}
+h1{margin:0;color:var(--violet);font-size:clamp(2rem,4vw,3.2rem);font-weight:300;line-height:1.1}
+.intro p{max-width:830px;margin:12px 0 22px;font-size:1.02rem;line-height:1.45}.intro strong{color:var(--violet);font-weight:700}
+.panel,.game{min-width:0;padding:16px;border-radius:4px;background:var(--violet);color:var(--white)}
+.hud{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.game .hud{grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:10px}
+.stat{padding:9px 6px;border-radius:2px;background:rgba(255,255,255,.08);color:var(--lilac);font-size:.74rem;font-weight:600;text-align:center}
+.stat strong{display:block;margin-top:2px;color:var(--white);font-size:1.05rem;font-weight:700}.stat .danger{color:var(--orange)}
+.btn{padding:11px 20px;border:2px solid var(--orange);border-radius:2px;background:var(--orange);color:var(--violet);font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}
+.btn.ghost{background:transparent;color:var(--white);border-color:var(--lilac)}.btn:disabled{opacity:.4;cursor:default}
+.btn:hover:not(:disabled),.btn:focus-visible{outline:2px solid var(--white);outline-offset:2px}
+.tag{margin:0 0 5px;color:var(--orange);font-size:.72rem;font-weight:600;letter-spacing:2px;text-transform:uppercase}
+.overlay{position:fixed;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(44,10,100,.82)}.overlay[hidden]{display:none}
+.modal{width:min(100%,720px);max-height:94vh;overflow:auto;padding:28px;border:1px solid var(--blue);border-radius:4px;color:var(--white);background:var(--violet);text-align:center}
+.modal h2{margin:0 0 8px;color:var(--white);font-size:2rem;font-weight:300}.modal p{margin:0 0 10px;color:var(--lilac);line-height:1.5}.modal strong{color:var(--white)}
+.choices,.routes{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:16px}
+.choice,.route{padding:12px;border:0;border-top:6px solid var(--blue);border-radius:4px;background:var(--white);color:var(--text);text-align:left;cursor:pointer}
+.choice:hover,.choice:focus-visible,.route:hover,.route:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.choice b,.route b{display:block;color:var(--violet);font-size:.95rem;font-weight:700}.choice small,.route small{display:block;margin-top:3px;font-size:.78rem;line-height:1.35}
+.route[data-route=terminal]{border-top-color:var(--orange)}.route[data-route=apm]{border-top-color:var(--lilac)}
+.stats{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:10px 0}.stats span{padding:6px 10px;border-radius:2px;background:rgba(255,255,255,.08);color:var(--lilac);font-size:.86rem}.stats strong{color:var(--white)}
+.list{margin:12px 0 0;padding:0;list-style:none;text-align:left}.list li{margin:0 0 8px;padding:10px 12px;border-left:4px solid var(--blue);border-radius:2px;background:rgba(255,255,255,.08);color:var(--lilac);font-size:.9rem;line-height:1.4}
+.list li b{color:var(--white)}.list li.bad{border-left-color:var(--orange)}
+.toggle{display:inline-flex;align-items:center;gap:8px;margin-top:14px;color:var(--lilac);font-size:.88rem;cursor:pointer}.toggle input{width:18px;height:18px;accent-color:var(--orange)}
+.hint{margin-top:10px;color:var(--lilac);font-size:.82rem}
+.best{margin-top:6px;color:var(--orange);font-size:.85rem;font-weight:600}
+@media(max-width:600px){body{padding:10px}.wrap{padding:16px}.hud{grid-template-columns:repeat(2,1fr)}.game .hud{grid-template-columns:repeat(3,1fr)}.routes{grid-template-columns:1fr}.modal{padding:18px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<style>
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:20px;align-items:start}
+.shop{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:10px}
+.shop button{padding:8px 4px;border:2px solid transparent;border-radius:4px;background:var(--white);color:var(--violet);font-weight:700;font-size:.78rem;line-height:1.2;cursor:pointer}
+.shop button span{display:block;font-size:1.3rem}.shop button small{display:block;font-weight:600;color:var(--blue)}
+.shop button.sel{border-color:var(--orange);outline:2px solid var(--orange)}.shop button:disabled{opacity:.45;cursor:not-allowed}
+canvas{display:block;width:100%;height:auto;border-radius:4px;background:#1E0748;touch-action:manipulation;cursor:crosshair}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.xp{background:var(--green)!important;border-color:var(--green)!important}
+.cool{color:var(--lilac);font-size:.82rem}
+.side{display:grid;gap:12px}.box{padding:16px;border-radius:4px;background:var(--bg)}.box h2{margin:0 0 8px;color:var(--violet);font-size:1.1rem;font-weight:600}.box p{margin:0 0 6px;font-size:.88rem;line-height:1.4}
+.pair{display:grid;grid-template-columns:1fr auto 1fr;gap:4px;align-items:center;margin-bottom:6px;font-size:.8rem;color:var(--violet)}.pair i{font-style:normal;color:var(--orange);font-weight:800}
+.toast{min-height:22px;margin-top:8px;color:var(--orange);font-weight:600;font-size:.9rem}
+@media(max-width:900px){.layout{grid-template-columns:1fr}}@media(max-width:560px){.shop{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head><body>
+<main class="wrap">
+<div class="topbar-nav"><a class="back-portal" href="index.html">← Tous les jeux</a></div>
+<header class="intro"><p class="eyebrow">Mini-jeu sécurité</p><h1>Défends le serveur de paiement</h1>
+<p>Des attaques arrivent d’Internet et foncent vers le serveur qui traite les paiements. <strong>Place les bonnes protections</strong> sur leur chemin : chaque défense est très efficace contre <strong>un type d’attaque</strong>, et peu contre les autres. Si 10 attaques passent, le service tombe en panne.</p></header>
+<section class="layout">
+<div class="panel">
+<div class="hud"><div class="stat">Vague<strong id="wave">—</strong></div><div class="stat">Budget<strong id="money">0</strong></div><div class="stat">Serveur<strong id="hp">10 / 10</strong></div><div class="stat">Attaques stoppées<strong id="kills">0</strong></div></div>
+<div class="shop" id="shop"></div>
+<canvas id="cv" width="900" height="500" aria-label="Plateau de jeu : 5 couloirs, les attaques arrivent par la gauche, le serveur est à droite"></canvas>
+<div class="ctrl"><button class="btn xp" id="xploit">🛠️ Appeler Xploit</button><span class="cool" id="cool"></span><button class="btn ghost" id="spdToggle">Vitesse : 1×</button><button class="btn ghost" id="pause">Pause</button></div>
+<div class="toast" id="toast" role="status"></div>
+</div>
+<aside class="side">
+<div class="box" id="info"><h2>Défense choisie</h2><p>Choisis une défense puis clique sur une case du plateau.</p></div>
+<div class="box"><h2>Qui arrête qui ?</h2><div id="pairs"></div><p style="margin-top:8px">🛠️ <b>Xploit</b>, l’équipe Exploitation, vide le couloir le plus attaqué et répare le serveur. Il lui faut ensuite du temps pour revenir.</p></div>
+</aside>
+</section>
+</main>
+<div class="overlay" id="overlay"><div class="modal" id="modal"></div></div>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d');
+const W=900,H=500,COLS=10,ROWS=5,CW=W/COLS,RH=H/ROWS;
+const C={violet:'#2C0A64',blue:'#6864E7',orange:'#FF8C50',lilac:'#D3D3F8',gray:'#E6E6F4',turq:'#7FD3D8',green:'#8FD6B0',white:'#FFFFFF'};
+const DEF={
+limit:{ico:'⏱️',name:'Limite de tentatives',cost:40,hp:6,col:C.blue,beats:'robot',txt:'Bloque une carte ou un appareil qui essaie trop de fois en peu de temps.'},
+tds:{ico:'🔐',name:'3-D Secure',cost:60,hp:6,col:C.lilac,beats:'stolen',txt:'Demande au client de valider dans l’appli de sa banque. Le voleur de carte n’a pas le téléphone.'},
+fw:{ico:'🧱',name:'Pare-feu anti-DDoS',cost:50,hp:14,col:C.orange,beats:'ddos',txt:'Filtre les flots de fausses requêtes. Très solide : il tient longtemps face aux attaques.'},
+crypt:{ico:'🔒',name:'Chiffrement',cost:80,hp:8,col:C.turq,beats:'spy',txt:'Rend les données illisibles : même interceptées, elles ne servent à rien à l’espion.'}};
+const ATK={
+robot:{ico:'🤖',name:'Robot testeur de cartes',hp:4,spd:40,rew:10,txt:'Un programme essaie des milliers de numéros de cartes volées avec de petits montants pour trouver ceux qui marchent.'},
+stolen:{ico:'💳',name:'Fraudeur à la carte volée',hp:7,spd:30,rew:15,txt:'Quelqu’un a volé un numéro de carte et essaie de payer avec.'},
+ddos:{ico:'⚡',name:'Surcharge (DDoS)',hp:2,spd:72,rew:5,txt:'Des milliers d’ordinateurs envoient de fausses requêtes en même temps pour saturer le serveur. Rapides et nombreux !'},
+spy:{ico:'🕵️',name:'Espion voleur de données',hp:14,spd:18,rew:25,txt:'Il essaie d’intercepter les numéros de carte qui circulent. Lent mais très résistant.'}};
+const BASE_WAVES=[
+{list:[['robot',8]],gap:2.2,intro:'robot'},
+{list:[['robot',6],['stolen',6]],gap:1.9,intro:'stolen'},
+{list:[['ddos',14],['robot',4]],gap:1.0,intro:'ddos'},
+{list:[['spy',4],['stolen',5],['robot',5]],gap:1.6,intro:'spy'},
+{list:[['ddos',12],['robot',8],['stolen',8],['spy',4]],gap:1.0,intro:null}];
+const EVENTS=[
+{id:'normal',title:'Trafic habituel',desc:'Flux e-commerce normal.',spd:1,gap:1,inc:5,bonus:0},
+{id:'bf',title:'🛍️ Pic Black Friday',desc:'Trafic intense (+15 % vitesse), mais les paiements rapportent double (+10 € / 4 s) !',spd:1.15,gap:0.88,inc:10,bonus:15},
+{id:'botnet',title:'🌩️ Tempête Botnet',desc:'Salve resserrée : place des Pare-feux en première ligne ! (+20 € de soutien sécurité)',spd:1.08,gap:0.78,inc:5,bonus:20},
+{id:'pci',title:'🛡️ Audit Sécurité réussi',desc:'Tes défenses sont optimisées : +1 PV serveur récupéré et +15 € de budget.',spd:1,gap:1,inc:6,bonus:15,heal:1}
+];
+const DIFFS={
+easy:{lbl:'Découverte',money:240,hp:12,spd:0.88,hpMult:0.9,scoreMult:0.85,desc:'Budget 240 € · 12 PV serveur · vagues plus calmes'},
+normal:{lbl:'Standard',money:200,hp:10,spd:1.0,hpMult:1.0,scoreMult:1.0,desc:'Budget 200 € · 10 PV serveur · rythme équilibré'},
+expert:{lbl:'Expert',money:170,hp:8,spd:1.18,hpMult:1.18,scoreMult:1.35,desc:'Budget 170 € · 8 PV serveur · attaques renforcées (+35 % pts)'}
+};
+const XCD=20;
+let diff='normal',speedMult=1,endless=false,curEvent=EVENTS[0];
+let sel='limit',money,hp,maxHp,kills,wave,queue,spawnT,incomeT,defs,atks,zaps,state='menu',last=0,xcool=0,killsBy,placed,upgraded,leaked;
+function key(c,r){return c+','+r}
+function upgCost(t){return Math.round(DEF[t].cost*0.75)}
+function buildShop(){const s=$('shop');s.innerHTML='';
+ Object.entries(DEF).forEach(([k,d])=>{const b=document.createElement('button');b.id='s-'+k;b.innerHTML='<span>'+d.ico+'</span>'+d.name+'<small>'+d.cost+' €</small>';b.onclick=()=>pick(k);s.appendChild(b)});
+ const u=document.createElement('button');u.id='s-upg';u.innerHTML='<span>⬆️</span>Améliorer ★<small>Niv. 2 (75 %)</small>';u.onclick=()=>pick('upg');s.appendChild(u);
+ const r=document.createElement('button');r.id='s-sell';r.innerHTML='<span>♻️</span>Retirer<small>rend 50 %</small>';r.onclick=()=>pick('sell');s.appendChild(r);
+ $('pairs').innerHTML=Object.values(DEF).map(d=>'<div class="pair"><span>'+d.ico+' '+d.name+'</span><i>›</i><span>'+ATK[d.beats].ico+' '+ATK[d.beats].name+'</span></div>').join('')}
+function pick(k){sel=k;document.querySelectorAll('.shop button').forEach(b=>b.classList.toggle('sel',b.id==='s-'+k));
+ if(k==='sell')$('info').innerHTML='<h2>♻️ Retirer</h2><p>Clique sur une défense posée pour la retirer et récupérer la moitié de l’investissement.</p>';
+ else if(k==='upg')$('info').innerHTML='<h2>⬆️ Améliorer au Niveau 2 ★</h2><p>Clique sur une défense déjà posée (ou reclique dessus avec la même défense sélectionnée) pour l’améliorer : <b>cadence +35 %, dégâts +40 % et PV restaurés/augmentés</b>.</p>';
+ else $('info').innerHTML='<h2>'+DEF[k].ico+' '+DEF[k].name+'</h2><p><b>'+DEF[k].cost+' €</b> (Niv.2 ★ : '+upgCost(k)+' €) · très efficace contre '+ATK[DEF[k].beats].ico+' '+ATK[DEF[k].beats].name+'.</p><p>'+DEF[k].txt+'</p>'}
+function hud(){$('money').textContent=money+' €';$('hp').textContent=hp+' / '+maxHp;$('hp').className=hp<=3?'danger':'';$('kills').textContent=kills;
+ $('wave').textContent=endless?('∞ Vague '+(wave+1)):((wave+1)+' / '+BASE_WAVES.length);
+ Object.entries(DEF).forEach(([k,d])=>{$('s-'+k).disabled=money<d.cost});
+ $('xploit').disabled=xcool>0||state!=='play';$('cool').textContent=xcool>0?'Xploit revient dans '+Math.ceil(xcool)+' s':'Xploit est prêt';}
+function toast(t){$('toast').textContent=t;clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').textContent='',2800)}
+function upgradeDef(d){
+ if(d.lv>=2){toast('Cette défense est déjà au Niveau 2 ★ maximum.');return}
+ const cost=upgCost(d.t);
+ if(money<cost){toast('Il faut '+cost+' € pour passer '+DEF[d.t].name+' au Niveau 2 ★.');return}
+ money-=cost;d.lv=2;d.maxHp=Math.round(DEF[d.t].hp*1.5);d.hp=d.maxHp;upgraded++;
+ toast('⭐ '+DEF[d.t].name+' amélioré au Niveau 2 ★ !');hud();draw();
+}
+cv.addEventListener('click',e=>{if(state!=='play'&&state!=='pause')return;const r=cv.getBoundingClientRect();const x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;
+ const c=Math.floor(x/CW),rw=Math.floor(y/RH);if(c<1||c>8||rw<0||rw>=ROWS){toast('Place les défenses entre Internet et le serveur.');return}
+ const k=key(c,rw),existing=defs.get(k);
+ if(sel==='sell'){if(existing){const inv=DEF[existing.t].cost+(existing.lv===2?upgCost(existing.t):0);money+=Math.floor(inv/2);defs.delete(k);hud();draw()}return}
+ if(sel==='upg'){if(existing)upgradeDef(existing);else toast('Clique sur une défense existante pour l’améliorer.');return}
+ if(existing){if(existing.t===sel){upgradeDef(existing);return}toast('Case déjà occupée (clique avec ⬆️ ou la même défense pour passer Niv.2 ★).');return}
+ const d=DEF[sel];if(money<d.cost){toast('Pas assez de budget : stoppe des attaques pour en gagner.');return}
+ money-=d.cost;defs.set(k,{t:sel,c:c,r:rw,hp:d.hp,maxHp:d.hp,lv:1,cd:0});placed++;hud();draw()});
+function getWaveDef(wIdx){
+ if(wIdx<BASE_WAVES.length)return BASE_WAVES[wIdx];
+ const extra=wIdx-BASE_WAVES.length+1;
+ return {list:[['ddos',12+extra*4],['robot',8+extra*2],['stolen',7+extra*2],['spy',4+extra]],gap:Math.max(0.55,0.95-extra*0.05),intro:null};
+}
+function startWave(){const w=getWaveDef(wave);queue=[];
+ w.list.forEach(([t,n])=>{const count=diff==='expert'?Math.ceil(n*1.15):(diff==='easy'?Math.max(3,Math.floor(n*0.85)):n);for(let i=0;i<count;i++)queue.push(t)});
+ for(let i=queue.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[queue[i],queue[j]]=[queue[j],queue[i]]}
+ if(curEvent.bonus)money+=curEvent.bonus;
+ if(curEvent.heal)hp=Math.min(maxHp,hp+curEvent.heal);
+ spawnT=0.9;state='play';$('overlay').hidden=true;last=performance.now();hud();requestAnimationFrame(loop)}
+function spawn(t){const a=ATK[t],hm=DIFFS[diff].hpMult*(1+Math.max(0,wave-2)*0.08),mhp=Math.max(2,Math.round(a.hp*hm*10)/10);
+ atks.push({t,r:Math.random()*ROWS|0,x:-20,hp:mhp,max:mhp,stop:false})}
+function loop(now){if(state!=='play')return;const dt=Math.min(.05,(now-last)/1000)*speedMult;last=now;update(dt);draw();if(state==='play')requestAnimationFrame(loop)}
+function update(dt){
+ const wDef=getWaveDef(wave);
+ if(queue.length){spawnT-=dt;if(spawnT<=0){spawn(queue.shift());spawnT=wDef.gap*curEvent.gap*(0.7+Math.random()*0.6)}}
+ incomeT+=dt;if(incomeT>=4){incomeT=0;money+=curEvent.inc}
+ if(xcool>0)xcool=Math.max(0,xcool-dt);
+ const spdScale=DIFFS[diff].spd*curEvent.spd*(1+wave*0.04);
+ atks.forEach(a=>{const c=Math.floor((a.x+18)/CW);const d=defs.get(key(c,a.r));
+  if(d&&a.x+18>=c*CW+8){a.stop=true;d.hp-=dt*(a.t==='ddos'?1.5:1);if(d.hp<=0){defs.delete(key(c,a.r));toast(DEF[d.t].name+' détruit !')}}
+  else{a.stop=false;a.x+=ATK[a.t].spd*spdScale*dt}});
+ defs.forEach(d=>{d.cd-=dt;if(d.cd>0)return;const cx=d.c*CW+CW/2;let tg=null;
+  atks.forEach(a=>{if(a.r===d.r&&a.x<cx+32&&a.x>-10&&(!tg||a.x>tg.x))tg=a});
+  if(tg){d.cd=d.lv===2?0.62:0.9;const baseDmg=DEF[d.t].beats===tg.t?2:0.5;const dmg=baseDmg*(d.lv===2?1.4:1);tg.hp-=dmg;zaps.push({x1:cx,y:d.r*RH+RH/2,x2:tg.x,col:DEF[d.t].col,life:.12,strong:dmg>1})}});
+ for(let i=atks.length-1;i>=0;i--){const a=atks[i];
+  if(a.hp<=0){money+=ATK[a.t].rew;kills++;killsBy[a.t]++;atks.splice(i,1);continue}
+  if(a.x>=9*CW-10){hp--;leaked[a.t]++;atks.splice(i,1);toast(ATK[a.t].ico+' '+ATK[a.t].name+' a atteint le serveur !');if(hp<=0){end(false);return}}}
+ zaps.forEach(z=>z.life-=dt);zaps=zaps.filter(z=>z.life>0);
+ if(!queue.length&&!atks.length){betweenWaves();return}
+ hud()}
+function rr(x,y,w,h,r,fill){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();ctx.fillStyle=fill;ctx.fill()}
+function bar(x,y,w,p,col){ctx.fillStyle='rgba(255,255,255,.2)';ctx.fillRect(x,y,w,5);ctx.fillStyle=col;ctx.fillRect(x,y,w*Math.max(0,p),5)}
+function draw(){ctx.fillStyle=C.violet;ctx.fillRect(0,0,W,H);
+ for(let r=0;r<ROWS;r++){ctx.fillStyle=r%2?'rgba(255,255,255,.04)':'rgba(255,255,255,.08)';ctx.fillRect(CW,r*RH,8*CW,RH)}
+ ctx.strokeStyle='rgba(211,211,248,.12)';ctx.lineWidth=1;for(let c=1;c<=9;c++){ctx.beginPath();ctx.moveTo(c*CW,0);ctx.lineTo(c*CW,H);ctx.stroke()}
+ ctx.fillStyle='rgba(104,100,231,.35)';ctx.fillRect(0,0,CW,H);ctx.fillStyle='rgba(143,214,176,.25)';ctx.fillRect(9*CW,0,CW,H);
+ ctx.save();ctx.fillStyle=C.lilac;ctx.font='600 16px Urbanist, Arial';ctx.textAlign='center';ctx.translate(CW/2,H/2);ctx.rotate(-Math.PI/2);ctx.fillText('INTERNET  →',0,6);ctx.restore();
+ ctx.textAlign='center';ctx.font='34px serif';for(let r=0;r<ROWS;r++)ctx.fillText('🖥️',9*CW+CW/2,r*RH+RH/2+8);
+ ctx.font='700 13px Urbanist, Arial';ctx.fillStyle=C.white;ctx.fillText('SERVEUR',9*CW+CW/2,16);bar(9*CW+10,H-14,CW-20,hp/maxHp,hp<=3?C.orange:C.green);
+ defs.forEach(d=>{const x=d.c*CW+8,y=d.r*RH+10;const D=DEF[d.t];rr(x,y,CW-16,RH-20,4,D.col);
+  if(d.lv===2){ctx.strokeStyle='#FFFFFF';ctx.lineWidth=2.5;ctx.strokeRect(x+1,y+1,CW-18,RH-22);ctx.fillStyle=C.violet;ctx.font='800 11px Urbanist, Arial';ctx.fillText('★ NIV.2',x+(CW-16)/2,y+13)}
+  ctx.font='32px serif';ctx.textAlign='center';ctx.fillStyle=C.violet;ctx.fillText(D.ico,x+(CW-16)/2,y+46);
+  ctx.font='700 10px Urbanist, Arial';ctx.fillText(D.name.split(' ')[0].toUpperCase(),x+(CW-16)/2,y+65);bar(x+6,y+RH-30,CW-28,d.hp/d.maxHp,C.violet)});
+ zaps.forEach(z=>{ctx.strokeStyle=z.col;ctx.lineWidth=z.strong?5:2;ctx.globalAlpha=Math.min(1,z.life*10);ctx.beginPath();ctx.moveTo(z.x1,z.y);ctx.lineTo(z.x2,z.y);ctx.stroke();ctx.globalAlpha=1});
+ atks.forEach(a=>{const y=a.r*RH+RH/2;ctx.beginPath();ctx.arc(a.x,y,22,0,Math.PI*2);ctx.fillStyle=C.white;ctx.fill();ctx.lineWidth=3;ctx.strokeStyle=C.orange;ctx.stroke();
+  ctx.font='24px serif';ctx.textAlign='center';ctx.fillStyle=C.violet;ctx.fillText(ATK[a.t].ico,a.x,y+8);bar(a.x-20,y-32,40,a.hp/a.max,C.orange)});
+ if(state==='pause'){ctx.fillStyle='rgba(44,10,100,.6)';ctx.fillRect(0,0,W,H);ctx.fillStyle=C.white;ctx.font='300 44px Urbanist, Arial';ctx.textAlign='center';ctx.fillText('Pause',W/2,H/2)}}
+function xploit(){if(xcool>0||state!=='play')return;const cnt=Array(ROWS).fill(0);atks.forEach(a=>cnt[a.r]++);const r=cnt.indexOf(Math.max(...cnt));
+ const n=atks.filter(a=>a.r===r).length;atks.forEach(a=>{if(a.r===r){money+=Math.floor(ATK[a.t].rew/2);kills++;killsBy[a.t]++}});atks=atks.filter(a=>a.r!==r);
+ const healed=Math.min(2,maxHp-hp);hp+=healed;xcool=XCD;zaps.push({x1:9*CW,y:r*RH+RH/2,x2:CW,col:C.green,life:.4,strong:true});
+ toast('🛠️ Xploit a nettoyé le couloir '+(r+1)+' ('+n+' attaque'+(n>1?'s':'')+')'+(healed?' et réparé le serveur (+'+healed+')':'')+'.');hud()}
+function intro(t){if(!t)return '<p class="tag">Assaut combiné</p><p>Toutes les familles d’attaques arrivent en même temps : combine <strong>plusieurs couches de protection</strong> et pense à améliorer tes défenses en <strong>Niveau 2 ★</strong> !</p>';
+ const a=ATK[t],d=Object.values(DEF).find(x=>x.beats===t);
+ return '<p class="tag">Nouvelle menace détectée</p><p style="font-size:2.3rem;margin:0">'+a.ico+'</p><p><strong>'+a.name+'</strong> : '+a.txt+'</p><p>La parade : <strong>'+d.ico+' '+d.name+'</strong> ('+d.cost+' €). '+d.txt+'</p>'}
+function pickRandomEvent(wIdx){
+ if(wIdx===0)return EVENTS[0];
+ return EVENTS[Math.floor(Math.random()*EVENTS.length)];
+}
+function betweenWaves(){state='between';wave++;
+ if(!endless&&wave>=BASE_WAVES.length){end(true);return}
+ const bonus=30+wave*10;money+=bonus;curEvent=pickRandomEvent(wave);hud();
+ const wDef=getWaveDef(wave);
+ const evHtml=curEvent.id!=='normal'?'<div style="margin:10px 0;padding:10px;border-radius:4px;background:rgba(255,140,80,.16);border:1px solid var(--orange);text-align:left;"><b>Événement aléatoire : '+curEvent.title+'</b><br><span style="font-size:.86rem;color:var(--lilac);">'+curEvent.desc+'</span></div>':'';
+ $('modal').innerHTML='<h2>Vague '+wave+' repoussée !</h2><p>Bonus de budget : <strong>+'+bonus+' €</strong> · Serveur : '+hp+' / '+maxHp+'.</p>'+evHtml+intro(wDef.intro)+'<button class="btn" id="go">Lancer la vague '+(wave+1)+'</button>';
+ $('overlay').hidden=false;$('go').onclick=startWave;$('go').focus()}
+function computeScore(win){return Math.round((kills*10+hp*30+upgraded*15+(win?200:0))*DIFFS[diff].scoreMult)}
+function end(win){state='end';const score=computeScore(win);const best=+(localStorage.getItem('defense-serveur-best')||0);if(score>best)localStorage.setItem('defense-serveur-best',score);
+ let h='<p class="tag">'+(win?'Victoire ('+DIFFS[diff].lbl+')':'Panne du service')+'</p><h2>'+(win?'Le serveur a tenu les 5 vagues !':'Le serveur est tombé à la vague '+(wave+1)+'…')+'</h2>';
+ h+='<div class="stats"><span>Score <strong>'+score+'</strong></span><span>Attaques stoppées <strong>'+kills+'</strong></span><span>Défenses ★ Niv.2 <strong>'+upgraded+'</strong></span></div>';
+ h+='<p class="best">'+(score>best?'Nouveau record !':'Record : '+best+' points')+'</p><ul class="list">'+Object.entries(ATK).map(([k,a])=>'<li'+(leaked[k]?' class="bad"':'')+'><b>'+a.ico+' '+a.name+'</b> : '+killsBy[k]+' stoppé(s), '+leaked[k]+' passé(s). Parade : '+Object.values(DEF).find(d=>d.beats===k).name+'.</li>').join('')+'</ul>';
+ h+='<p style="margin-top:10px">À retenir : la sécurité des paiements se fait <strong>en profondeur (plusieurs couches)</strong>, et <strong>Xploit</strong> veille en continu.</p>';
+ h+='<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px;">'+(win?'<button class="btn xp" id="goInf">♾️ Continuer en Mode Infini</button>':'')+'<button class="btn" id="go">Rejouer</button></div>';
+ $('modal').innerHTML=h;$('overlay').hidden=false;$('go').onclick=reset;
+ if($('goInf'))$('goInf').onclick=()=>{endless=true;curEvent=pickRandomEvent(wave);startWave()};hud()}
+function reset(){endless=false;curEvent=EVENTS[0];maxHp=DIFFS[diff].hp;hp=maxHp;money=DIFFS[diff].money;kills=0;wave=0;queue=[];defs=new Map();atks=[];zaps=[];incomeT=0;xcool=0;placed=0;upgraded=0;killsBy={robot:0,stolen:0,ddos:0,spy:0};leaked={robot:0,stolen:0,ddos:0,spy:0};state='between';hud();draw();
+ const diffBtns=Object.entries(DIFFS).map(([k,v])=>'<button type="button" class="choice" data-df="'+k+'" style="border-top-color:'+(diff===k?'var(--orange)':'var(--blue)')+';outline:'+(diff===k?'2px solid var(--orange)':'none')+'"><b>'+v.lbl+(diff===k?' ✓':'')+'</b><small>'+v.desc+'</small></button>').join('');
+ $('modal').innerHTML='<h2>Défends le serveur de paiement</h2><p>Choisis ta difficulté. Astuce : reclique sur une défense posée (ou utilise <strong>⬆️ Améliorer ★</strong>) pour la passer au <strong>Niveau 2</strong> !</p><div class="choices">'+diffBtns+'</div>'+intro(BASE_WAVES[0].intro)+'<p class="hint">Touche Espace : pause (tu peux poser/améliorer pendant la pause).</p>'+(localStorage.getItem('defense-serveur-best')?'<p class="best">Record : '+localStorage.getItem('defense-serveur-best')+' points</p>':'')+'<button class="btn" id="go">Lancer la vague 1 ('+DIFFS[diff].lbl+')</button>';
+ $('overlay').hidden=false;$('go').onclick=startWave;
+ document.querySelectorAll('[data-df]').forEach(b=>{b.onclick=()=>{diff=b.dataset.df;reset()}})}
+function togglePause(){if(state==='play'){state='pause';$('pause').textContent='Reprendre';draw()}else if(state==='pause'){state='play';$('pause').textContent='Pause';last=performance.now();requestAnimationFrame(loop)}hud()}
+$('pause').onclick=togglePause;$('xploit').onclick=xploit;
+if($('spdToggle'))$('spdToggle').onclick=()=>{speedMult=(speedMult===1?2:1);$('spdToggle').textContent='Vitesse : '+speedMult+'×'};
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&(state==='play'||state==='pause')){e.preventDefault();togglePause()}});
+buildShop();pick('limit');reset();
+})();
+</script>
+</body></html>

@@ -1,0 +1,3521 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+<title>Donjons &amp; Transactions — La Jungle de la Prod</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --violet: #2C0A64;
+  --violet-dk: #1E0748;
+  --blue: #6864E7;
+  --orange: #FF8C50;
+  --lilac: #D3D3F8;
+  --gray: #E6E6F4;
+  --bg: #F5F5FB;
+  --text: #3A3350;
+  --white: #FFFFFF;
+  --turquoise: #7FD3D8;
+  --green: #8FD6B0;
+  --run-col: #3B82F6;
+  --cb-col: #EF4444;
+  --mer-col: #F59E0B;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 18px;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Urbanist', Arial, sans-serif;
+  font-size: 14px;
+}
+button, input, select { font: inherit; }
+
+.wrap {
+  width: min(100%, 1220px);
+  margin: 0 auto;
+  padding: 22px 24px;
+  border-radius: 6px;
+  background: var(--white);
+  border: 1px solid var(--gray);
+  box-shadow: 0 10px 30px rgba(44, 10, 100, 0.07);
+}
+
+.topbar-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.nav-links { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.back-portal {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--violet);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-decoration: none;
+  border: 1px solid var(--gray);
+  cursor: pointer;
+}
+.back-portal:hover, .back-portal:focus-visible {
+  border-color: var(--orange);
+  outline: 2px solid var(--orange);
+  outline-offset: 2px;
+}
+
+.hero-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 18px 20px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, var(--violet) 0%, #3F128A 100%);
+  color: var(--white);
+  margin-bottom: 16px;
+}
+.eyebrow {
+  margin: 0 0 4px;
+  color: var(--orange);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+.hero-head h1 {
+  margin: 0;
+  font-size: clamp(1.55rem, 3vw, 2.35rem);
+  font-weight: 300;
+  line-height: 1.12;
+}
+.hero-head h1 strong { font-weight: 700; color: var(--orange); }
+.hero-head p {
+  margin: 6px 0 0;
+  color: var(--lilac);
+  max-width: 680px;
+  font-size: 0.94rem;
+  line-height: 1.4;
+}
+
+.guild-scores {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.guild-pill {
+  padding: 7px 11px;
+  border-radius: 4px;
+  font-weight: 700;
+  font-size: 0.8rem;
+  background: rgba(255, 255, 255, 0.1);
+  border-top: 3px solid var(--blue);
+  color: var(--white);
+}
+.guild-pill.run { border-top-color: var(--turquoise); }
+.guild-pill.chargeback { border-top-color: var(--orange); }
+.guild-pill.marchand { border-top-color: var(--green); }
+
+.flash-bar {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border-radius: 4px;
+  background: #FFF4ED;
+  border-left: 5px solid var(--orange);
+  color: var(--violet);
+  font-weight: 700;
+  display: none;
+}
+.flash-bar.show { display: block; }
+.flash-bar.err { background: #FEE2E2; border-left-color: #DC2626; color: #991B1B; }
+
+.arena-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 370px;
+  gap: 18px;
+  align-items: start;
+}
+.stack { display: grid; gap: 14px; }
+
+.box-dark {
+  padding: 14px;
+  border-radius: 6px;
+  background: var(--violet);
+  color: var(--white);
+}
+.box-light {
+  padding: 16px;
+  border-radius: 6px;
+  background: var(--bg);
+  border: 1px solid var(--gray);
+}
+.box-light h2, .box-dark h2 {
+  margin: 0 0 10px;
+  font-size: 1.08rem;
+  font-weight: 700;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.box-light h2 { color: var(--violet); padding-bottom: 7px; border-bottom: 2px solid var(--gray); }
+.box-dark h2 { color: var(--white); }
+
+/* Grille 20x20 de la Jungle de la Prod — v72 Transaction Quest Monétique */
+.grid-scroll { width: 100%; overflow-x: auto; }
+.pw-grid {
+  display: grid;
+  grid-template-columns: repeat(14, minmax(35px, 1fr));
+  gap: 3px;
+  background: var(--violet-dk);
+  padding: 6px;
+  border: 1px solid var(--blue);
+  border-radius: 4px;
+  min-width: 515px;
+  user-select: none;
+}
+.tile {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 1.18rem;
+  transition: transform 0.08s, filter 0.1s;
+}
+.tile:hover { filter: brightness(1.18); z-index: 2; }
+/* 0=Frictionless, 1=Bus API, 2=Legacy PHP4, 3=Timeout 504, 4=Black Friday, 5=Muraille PCI-DSS */
+.t-0 { background: #2D1263; }
+.t-0:nth-child(even) { background: #270F57; }
+.t-1 { background: #3E2C84; box-shadow: inset 0 0 0 1px rgba(127, 211, 216, 0.25); }
+.t-2 { background: #263E36; box-shadow: inset 0 0 0 1px rgba(143, 214, 176, 0.35); }
+.t-3 { background: #12052C; box-shadow: inset 0 0 10px #FF8C50; cursor: not-allowed; }
+.t-4 { background: #4B1D6B; box-shadow: inset 0 0 0 1px rgba(255, 140, 80, 0.45); }
+.t-5 { background: #4A4763; box-shadow: inset 0 0 0 2px #232038; cursor: not-allowed; }
+
+.tile.can-move { box-shadow: inset 0 0 0 2px var(--green); }
+.tile.in-range { box-shadow: inset 0 0 0 2px var(--orange); }
+.tile.is-me { outline: 3px solid var(--orange); z-index: 3; }
+
+.tile-deco {
+  position: absolute;
+  font-size: 0.72rem;
+  opacity: 0.48;
+  pointer-events: none;
+}
+.ground-ico {
+  position: absolute;
+  right: 1px;
+  bottom: 0;
+  font-size: 0.8rem;
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,0.7));
+  pointer-events: none;
+}
+.agent-tok {
+  position: relative;
+  z-index: 2;
+  width: 88%;
+  height: 88%;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  font-size: 1.12rem;
+  background: var(--white);
+  border: 2.5px solid var(--blue);
+  box-shadow: 0 2px 6px rgba(0,0,0,0.45);
+}
+.agent-tok.camp-run { border-color: var(--turquoise); background: #ECFEFF; }
+.agent-tok.camp-chargeback { border-color: var(--orange); background: #FFF0E8; }
+.agent-tok.camp-marchand { border-color: var(--green); background: #ECFDF5; }
+.hp-mini {
+  position: absolute;
+  top: -3px;
+  left: 8%;
+  width: 84%;
+  height: 4px;
+  background: rgba(0,0,0,0.55);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.hp-mini i { display: block; height: 100%; background: var(--green); }
+
+.legend-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+  font-size: 0.78rem;
+  color: var(--lilac);
+}
+
+/* HUD & Boutons */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+  margin-bottom: 10px;
+}
+.st-box {
+  background: var(--white);
+  border: 1px solid var(--gray);
+  border-top: 3px solid var(--blue);
+  border-radius: 4px;
+  padding: 7px 6px;
+  text-align: center;
+}
+.st-box small { display: block; font-size: 0.68rem; font-weight: 700; color: var(--blue); text-transform: uppercase; letter-spacing: 0.5px; }
+.st-box strong { display: block; margin-top: 2px; font-size: 0.96rem; color: var(--violet); }
+
+.btn {
+  padding: 9px 14px;
+  border: 2px solid var(--orange);
+  border-radius: 4px;
+  background: var(--orange);
+  color: var(--violet);
+  font-weight: 700;
+  cursor: pointer;
+}
+.btn:hover:not(:disabled) { filter: brightness(1.06); }
+.btn:disabled { opacity: 0.42; cursor: not-allowed; }
+.btn.sec {
+  background: var(--white);
+  border-color: var(--blue);
+  color: var(--violet);
+}
+.btn.danger {
+  background: #DC2626;
+  border-color: #DC2626;
+  color: var(--white);
+}
+
+.dpad-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.dpad {
+  display: grid;
+  grid-template-columns: repeat(3, 38px);
+  gap: 4px;
+}
+.dpad button {
+  height: 36px;
+  border: 1px solid var(--gray);
+  border-radius: 4px;
+  background: var(--white);
+  color: var(--violet);
+  font-weight: 800;
+  cursor: pointer;
+}
+.dpad button:hover:not(:disabled) { border-color: var(--orange); background: #FFF4ED; }
+
+.bag-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+  margin-top: 6px;
+}
+.bag-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 9px;
+  background: var(--white);
+  border: 1px solid var(--gray);
+  border-radius: 4px;
+  font-size: 0.82rem;
+}
+
+.slack-feed {
+  max-height: 240px;
+  overflow-y: auto;
+  display: grid;
+  gap: 6px;
+  padding-right: 4px;
+}
+.sl-row {
+  padding: 7px 10px;
+  border-radius: 4px;
+  background: var(--white);
+  border-left: 4px solid var(--blue);
+  font-size: 0.83rem;
+  line-height: 1.38;
+}
+.sl-row.atk { border-left-color: var(--orange); }
+.sl-row.kill { border-left-color: #DC2626; background: #FEF2F2; font-weight: 600; }
+.sl-row.chat { border-left-color: var(--turquoise); background: #F0FDFA; }
+.sl-row.lvl { border-left-color: var(--green); background: #F0FDF4; }
+.sl-time { color: #7B7496; font-size: 0.72rem; font-weight: 700; margin-right: 6px; }
+
+.inp {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1.5px solid var(--gray);
+  border-radius: 4px;
+  background: var(--white);
+  color: var(--violet);
+}
+.inp:focus { outline: none; border-color: var(--blue); }
+
+.roster-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+.roster-table th, .roster-table td {
+  padding: 6px 7px;
+  border-bottom: 1px solid var(--gray);
+  text-align: left;
+}
+.roster-table th { color: var(--blue); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.5px; }
+
+@media (max-width: 960px) {
+  body { padding: 10px; }
+  .wrap { padding: 14px; }
+  .arena-layout { grid-template-columns: 1fr; }
+}
+
+.admin-bar {
+  margin: 0 0 14px;
+  padding: 12px 15px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #1E0748 0%, #2C0A64 100%);
+  border: 2px solid var(--orange);
+  color: var(--white);
+}
+.admin-bar[hidden] { display: none; }
+.admin-bar-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.admin-target-box {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 5px;
+  background: rgba(255,255,255,0.09);
+  border-left: 4px solid var(--orange);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.admin-target-box[hidden] { display: none; }
+.tile.admin-sel { outline: 3px dashed #EF4444 !important; z-index: 4; }
+.back-portal.admin-on {
+  background: var(--violet);
+  color: var(--orange);
+  border-color: var(--orange);
+}
+
+
+/* === MISE EN PAGE SPACIEUSE : PLUS DE PLACE POUR LA MAP, L'ÉQUIPEMENT & LES BLAGUES (v78) === */
+.wrap {
+  width: min(100%, 1440px) !important;
+  padding: 24px 26px !important;
+}
+.arena-layout {
+  grid-template-columns: minmax(0, 1.48fr) minmax(380px, 0.92fr) !important;
+  gap: 22px !important;
+}
+.pw-grid {
+  grid-template-columns: repeat(14, minmax(44px, 1fr)) !important;
+  gap: 4px !important;
+  padding: 8px !important;
+  min-width: 640px !important;
+}
+.tile {
+  font-size: 1.38rem !important;
+  border-radius: 5px !important;
+}
+.agent-tok {
+  font-size: 1.32rem !important;
+}
+.slack-feed {
+  max-height: 360px !important;
+  gap: 8px !important;
+}
+.sl-row {
+  padding: 9px 12px !important;
+  font-size: 0.88rem !important;
+}
+.joke-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.joke-chip {
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--white);
+  border: 1px solid var(--blue);
+  color: var(--violet);
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.joke-chip:hover {
+  background: var(--orange);
+  border-color: var(--orange);
+  color: var(--violet);
+}
+.bag-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+.equip-showcase {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.equip-slot {
+  background: var(--white);
+  border: 1px solid var(--gray);
+  border-top: 3px solid var(--blue);
+  border-radius: 5px;
+  padding: 8px 10px;
+  font-size: 0.82rem;
+}
+.equip-slot.arm { border-top-color: var(--orange); }
+.equip-slot small {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--blue);
+  margin-bottom: 2px;
+}
+.equip-slot.arm small { color: #C2410C; }
+@media (max-width: 1120px) {
+  .arena-layout { grid-template-columns: 1fr !important; }
+  .pw-grid { grid-template-columns: repeat(14, minmax(36px, 1fr)) !important; min-width: 520px !important; }
+}
+@media (max-width: 640px) {
+  .bag-list, .equip-showcase { grid-template-columns: 1fr !important; }
+}
+
+
+/* === GRAND ESPACE CARTE & VISUEL THÉÂTRAL STYLE "LE COBAY" (v79) === */
+.wrap {
+  width: min(100%, 1560px) !important;
+  padding: 24px 28px !important;
+}
+.arena-layout {
+  grid-template-columns: minmax(0, 1.66fr) minmax(365px, 0.86fr) !important;
+  gap: 24px !important;
+}
+.arena-layout.map-xxl {
+  grid-template-columns: 1fr !important;
+}
+.arena-layout.map-xxl .pw-grid {
+  grid-template-columns: repeat(14, minmax(56px, 1fr)) !important;
+  min-width: 800px !important;
+  gap: 5px !important;
+}
+.box-dark {
+  background: radial-gradient(circle at 20% 10%, #3E108A 0%, #2C0A64 56%, #18043B 100%) !important;
+  border: 2px solid #6864E7;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), 0 14px 32px rgba(44,10,100,0.2);
+}
+.pw-grid {
+  grid-template-columns: repeat(14, minmax(50px, 1fr)) !important;
+  gap: 4px !important;
+  padding: 10px !important;
+  min-width: 720px !important;
+  border-radius: 8px !important;
+  background: #140330 !important;
+  box-shadow: inset 0 0 28px rgba(0,0,0,0.55);
+}
+.tile {
+  font-size: 1.48rem !important;
+  border-radius: 6px !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.14);
+}
+.tile:hover {
+  transform: scale(1.07);
+  box-shadow: 0 0 0 2px #FFFFFF, 0 5px 14px rgba(0,0,0,0.5);
+}
+.t-0 { background: linear-gradient(145deg, #341573 0%, #250D54 100%) !important; }
+.t-1 { background: linear-gradient(145deg, #4B369B 0%, #362478 100%) !important; }
+.t-2 { background: linear-gradient(145deg, #274A3E 0%, #1A332A 100%) !important; }
+.t-3 { background: linear-gradient(145deg, #170538 0%, #0A011C 100%) !important; }
+.t-4 { background: linear-gradient(145deg, #5E2282 0%, #41145C 100%) !important; }
+.t-5 { background: linear-gradient(145deg, #585475 0%, #38344F 100%) !important; }
+.agent-tok {
+  font-size: 1.4rem !important;
+  border-radius: 8px !important;
+  box-shadow: 0 3px 9px rgba(0,0,0,0.52), inset 0 1px 0 rgba(255,255,255,0.75);
+}
+.hero-head {
+  background: linear-gradient(125deg, #2C0A64 0%, #48149C 52%, #220650 100%) !important;
+  border: 2px solid #6864E7;
+  border-top: 5px solid var(--orange);
+  box-shadow: 0 12px 28px rgba(44,10,100,0.18);
+}
+.box-light {
+  border-top: 3px solid var(--blue) !important;
+  box-shadow: 0 6px 18px rgba(44,10,100,0.06);
+}
+.slack-feed {
+  max-height: 410px !important;
+}
+
+
+.rar-badge {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  margin-left: 4px;
+}
+.rar-commun   { background: #E6E6F4; color: #3A3350; }
+.rar-rare     { background: #DBEAFE; color: #1D4ED8; }
+.rar-epique   { background: #EDE9FE; color: #5B21B6; border: 1px solid #A78BFA; }
+.rar-mythique { background: #FFEDD5; color: #9A3412; border: 1px solid #FF8C50; }
+
+
+/* === GRILLE 20x20 + ICÔNES HAUTE LISIBILITÉ (v84) === */
+.wrap {
+  width: min(100%, 1620px) !important;
+  padding: 20px 24px !important;
+}
+.arena-layout {
+  grid-template-columns: minmax(0, 1.78fr) minmax(360px, 0.78fr) !important;
+  gap: 20px !important;
+}
+.pw-grid {
+  grid-template-columns: repeat(20, minmax(38px, 1fr)) !important;
+  gap: 3px !important;
+  padding: 8px !important;
+  min-width: 780px !important;
+  border-radius: 8px !important;
+  background: #12022B !important;
+}
+.arena-layout.map-xxl .pw-grid {
+  grid-template-columns: repeat(20, minmax(46px, 1fr)) !important;
+  min-width: 940px !important;
+  gap: 4px !important;
+}
+.tile {
+  font-size: 1.24rem !important;
+  border-radius: 5px !important;
+  overflow: visible !important;
+}
+.tile-deco {
+  position: relative !important;
+  font-size: 1.06rem !important;
+  opacity: 0.94 !important;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.85)) !important;
+  pointer-events: none;
+}
+.ground-ico {
+  position: absolute !important;
+  right: 1px !important;
+  bottom: 1px !important;
+  z-index: 2 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 18px !important;
+  height: 18px !important;
+  padding: 0 2px !important;
+  border-radius: 4px !important;
+  background: #FFFFFF !important;
+  color: #2C0A64 !important;
+  border: 1.5px solid #FF8C50 !important;
+  font-size: 0.88rem !important;
+  line-height: 1 !important;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.55) !important;
+  pointer-events: none;
+}
+.agent-tok {
+  z-index: 4 !important;
+  width: 92% !important;
+  height: 92% !important;
+  border-radius: 7px !important;
+  font-size: 1.26rem !important;
+  font-weight: 800 !important;
+  border-width: 2.5px !important;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.65), 0 0 0 1.5px rgba(255, 255, 255, 0.85) !important;
+}
+.hp-mini {
+  top: -4px !important;
+  height: 5px !important;
+  border: 1px solid rgba(0,0,0,0.6) !important;
+}
+@media (max-width: 1180px) {
+  .arena-layout { grid-template-columns: 1fr !important; }
+  .pw-grid { grid-template-columns: repeat(20, minmax(32px, 1fr)) !important; min-width: 660px !important; }
+}
+
+
+/* === FEUILLE DE PERSONNAGE TYPE D&D : CORPS HUMAIN + SOIN/AUTRE (v85) === */
+.dnd-sheet {
+  background: var(--white);
+  border: 1.5px solid var(--blue);
+  border-radius: 6px;
+  padding: 12px;
+  margin-bottom: 10px;
+}
+.dnd-top-grid {
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  gap: 10px;
+  align-items: start;
+}
+.body-paperdoll {
+  display: grid;
+  gap: 6px;
+  background: var(--bg);
+  border: 1px solid var(--gray);
+  border-radius: 6px;
+  padding: 9px;
+}
+.body-slot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  background: var(--white);
+  border-left: 4px solid var(--blue);
+  font-size: 0.78rem;
+}
+.body-slot.torso { border-left-color: var(--orange); }
+.body-slot.hands { border-left-color: #0284C7; }
+.body-slot.feet  { border-left-color: #16A34A; }
+.body-slot small {
+  display: block;
+  font-size: 0.65rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: #6B5E84;
+}
+.dnd-right-col {
+  display: grid;
+  gap: 7px;
+}
+.dnd-slot-card {
+  padding: 7px 9px;
+  border-radius: 4px;
+  background: var(--bg);
+  border: 1px solid var(--gray);
+  border-left: 4px solid var(--violet);
+  font-size: 0.78rem;
+}
+.dnd-slot-card.soin {
+  border-left-color: #16A34A;
+  background: #F0FDF4;
+}
+.dnd-slot-card small {
+  display: block;
+  font-size: 0.65rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--violet);
+  margin-bottom: 2px;
+}
+.dnd-slot-card.soin small { color: #15803D; }
+@media (max-width: 640px) {
+  .dnd-top-grid { grid-template-columns: 1fr; }
+}
+
+
+.ground-ico.g-role-atk  { border-color: #DC2626 !important; background: #FEF2F2 !important; color: #991B1B !important; font-size: 0.72rem !important; min-width: 24px !important; height: 17px !important; }
+.ground-ico.g-role-def  { border-color: #0284C7 !important; background: #F0F9FF !important; color: #075985 !important; font-size: 0.72rem !important; min-width: 24px !important; height: 17px !important; }
+.ground-ico.g-role-heal { border-color: #16A34A !important; background: #F0FDF4 !important; color: #166534 !important; font-size: 0.72rem !important; min-width: 24px !important; height: 17px !important; }
+
+
+.dnd-dice-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--gray);
+}
+.d20-readout {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: var(--violet);
+  color: var(--white);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.d20-num {
+  display: inline-grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: var(--orange);
+  color: var(--violet);
+  font-weight: 800;
+  font-size: 0.92rem;
+}
+.combat-hist-box {
+  margin-top: 8px;
+  max-height: 175px;
+  overflow-y: auto;
+  display: grid;
+  gap: 5px;
+}
+.ch-row {
+  padding: 6px 8px;
+  border-radius: 4px;
+  background: var(--bg);
+  border-left: 3px solid var(--blue);
+  font-size: 0.76rem;
+  line-height: 1.35;
+}
+.ch-row.hit, .ch-row.grenade { border-left-color: var(--orange); }
+.ch-row.hurt, .ch-row.ko { border-left-color: #DC2626; background: #FEF2F2; }
+.ch-row.dice { border-left-color: #7C3AED; background: #F5F3FF; }
+
+
+#dndSvgWrap svg .svg-zone-hit {
+  cursor: pointer;
+  transition: opacity 0.14s ease, filter 0.14s ease;
+}
+#dndSvgWrap svg .svg-zone-hit:hover {
+  filter: brightness(1.22);
+}
+#dndSvgWrap svg .svg-zone-picked {
+  stroke: #FFE45E !important;
+  stroke-width: 2.6px !important;
+  filter: drop-shadow(0 0 6px rgba(255, 228, 94, 0.85));
+}
+.body-slot {
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease, transform 0.12s ease;
+}
+.body-slot:hover {
+  background: #FFF4ED;
+  transform: translateX(2px);
+}
+.body-slot.is-picked {
+  background: #FFF4ED;
+  border-color: var(--orange);
+  box-shadow: 0 0 0 2px rgba(255, 140, 80, 0.35);
+}
+.svg-zone-panel {
+  margin-top: 6px;
+  padding: 7px 9px;
+  border-radius: 5px;
+  background: var(--white);
+  border: 1px solid var(--blue);
+  font-size: 0.75rem;
+  line-height: 1.38;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+
+.api-diag-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--white);
+  border: 1px solid var(--gray);
+  border-left: 4px solid var(--blue);
+  font-size: 0.78rem;
+}
+.api-diag-status.ok  { color: #15803D; font-weight: 700; }
+.api-diag-status.err { color: #B91C1C; font-weight: 700; }
+
+
+/* === CASES FEUILLE & BLACK FRIDAY + FIORITURES FORÊT/MARAIS/VILLAGE (v93) === */
+.t-2 {
+  background: radial-gradient(circle at 30% 25%, #2A634C 0%, #1B4333 65%, #112C21 100%) !important;
+  border: 1.5px solid #8FD6B0 !important;
+  box-shadow: inset 0 0 10px rgba(143, 214, 176, 0.28), 0 0 0 1px rgba(16, 40, 30, 0.6) !important;
+}
+.t-4 {
+  background: radial-gradient(circle at 30% 25%, #7E2468 0%, #58164B 62%, #3A0D32 100%) !important;
+  border: 1.5px solid #FF8C50 !important;
+  box-shadow: inset 0 0 12px rgba(255, 140, 80, 0.36), 0 0 6px rgba(255, 140, 80, 0.22) !important;
+}
+.t-2 .tile-deco {
+  font-size: 1.18rem !important;
+  opacity: 1 !important;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.9)) !important;
+}
+.t-4 .tile-deco {
+  font-size: 1.18rem !important;
+  opacity: 1 !important;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.9)) !important;
+}
+.tile-fioriture {
+  position: absolute;
+  left: 3px;
+  top: 2px;
+  font-size: 0.64rem;
+  line-height: 1;
+  color: rgba(211, 211, 248, 0.34);
+  pointer-events: none;
+  user-select: none;
+}
+.t-2 .tile-fioriture { color: rgba(143, 214, 176, 0.45); }
+.t-4 .tile-fioriture { color: rgba(255, 212, 163, 0.55); }
+
+
+/* === v72 TRANSACTION QUEST (Monétique / DUST) : TUILES 6-7-8, MÉTÉO, CONFIANCE & TRANSACTIONS === */
+.t-6 {
+  background: radial-gradient(circle at 30% 25%, #3B4CCA 0%, #262A7A 65%, #1B1A54 100%) !important;
+  border: 1.5px solid #7FD3D8 !important;
+  box-shadow: inset 0 0 10px rgba(127, 211, 216, 0.38), 0 0 5px rgba(127, 211, 216, 0.22) !important;
+}
+.t-7 {
+  background: radial-gradient(circle at 30% 25%, #1F6E66 0%, #154944 65%, #0E312E 100%) !important;
+  border: 1.5px solid #8FD6B0 !important;
+  box-shadow: inset 0 0 10px rgba(143, 214, 176, 0.35) !important;
+}
+.t-7.route-closed {
+  background: repeating-linear-gradient(135deg, #4A1525, #4A1525 5px, #2B0B15 5px, #2B0B15 10px) !important;
+  border: 1.5px dashed #EF4444 !important;
+}
+.t-8 {
+  background: radial-gradient(circle at 30% 25%, #7A5418 0%, #4E350E 65%, #332107 100%) !important;
+  border: 2px solid #FBBF24 !important;
+  box-shadow: inset 0 0 12px rgba(251, 191, 36, 0.45), 0 0 8px rgba(143, 214, 176, 0.3) !important;
+}
+.t-6 .tile-deco, .t-7 .tile-deco, .t-8 .tile-deco {
+  font-size: 1.16rem !important;
+  opacity: 1 !important;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.92)) !important;
+}
+.weather-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(127, 211, 216, 0.35);
+  color: #F4F5FB;
+}
+.weather-banner.active {
+  background: linear-gradient(90deg, rgba(255, 140, 80, 0.24) 0%, rgba(104, 100, 231, 0.25) 100%);
+  border-color: var(--orange);
+}
+.trust-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  margin-bottom: 10px;
+  background: var(--white);
+  border: 1px solid var(--gray);
+  border-radius: 6px;
+  font-size: 0.78rem;
+}
+.trust-bar-track {
+  flex: 1;
+  height: 8px;
+  background: #E5E7EB;
+  border-radius: 99px;
+  overflow: hidden;
+  min-width: 70px;
+}
+.trust-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--orange) 0%, #6864E7 50%, #10B981 100%);
+  transition: width 0.25s ease;
+}
+.ctx-tile-btn {
+  width: 100%;
+  background: linear-gradient(135deg, #6864E7 0%, #2C0A64 100%) !important;
+  color: #FFFFFF !important;
+  border: 1px solid #7FD3D8 !important;
+}
+.dyk-toast {
+  margin-top: 10px;
+  padding: 9px 11px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #EEF2FF 0%, #E0F7FA 100%);
+  border: 1px solid #6864E7;
+  border-left: 4px solid #FF8C50;
+  font-size: 0.78rem;
+  line-height: 1.38;
+  color: #2C0A64;
+}
+.tx-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+}
+.tx-card {
+  background: var(--white);
+  border: 1px solid var(--gray);
+  border-left: 4px solid #6864E7;
+  border-radius: 6px;
+  padding: 9px 10px;
+  font-size: 0.8rem;
+  display: grid;
+  gap: 6px;
+}
+.tx-card.st-paid_out { border-left-color: #10B981; opacity: 0.92; }
+.tx-card.st-blocked, .tx-card.st-expired { border-left-color: #EF4444; opacity: 0.85; }
+.tx-card.st-refunded { border-left-color: #F59E0B; opacity: 0.88; }
+.tx-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.tx-status-badge {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 99px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+.tx-st-created    { background: #E0E7FF; color: #3730A3; }
+.tx-st-challenge  { background: #FEF3C7; color: #92400E; }
+.tx-st-review     { background: #FFEDD5; color: #9A3412; }
+.tx-st-authorized { background: #CCFBF1; color: #115E59; }
+.tx-st-captured   { background: #DBEAFE; color: #1E40AF; }
+.tx-st-collected  { background: #EDE9FE; color: #5B21B6; }
+.tx-st-paid_out   { background: #DCFCE7; color: #166534; }
+.tx-st-refunded   { background: #FEF9C3; color: #854D0E; }
+.tx-st-blocked, .tx-st-expired { background: #FEE2E2; color: #991B1B; }
+.sentinel-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.73rem;
+}
+.sentinel-track {
+  flex: 1;
+  height: 7px;
+  background: #E5E7EB;
+  border-radius: 99px;
+  overflow: hidden;
+}
+.sentinel-fill.low  { background: #10B981; height: 100%; }
+.sentinel-fill.mid  { background: #FF8C50; height: 100%; }
+.sentinel-fill.high { background: #EF4444; height: 100%; }
+
+
+/* === INFOBULLES EXPLICATIVES AU SURVOL SOURIS (DÉSACTIVABLES EN 1 CLIC — v101) === */
+.back-portal.tips-on {
+  background: #EEF2FF;
+  color: var(--violet);
+  border-color: var(--blue);
+}
+.back-portal.tips-off {
+  opacity: 0.72;
+}
+#pwHoverTooltip {
+  position: fixed;
+  z-index: 9999;
+  max-width: 310px;
+  padding: 9px 12px;
+  border-radius: 7px;
+  background: linear-gradient(145deg, #240854 0%, #150333 100%);
+  color: #F5F5FB;
+  border: 1.5px solid #FF8C50;
+  box-shadow: 0 10px 26px rgba(15, 3, 38, 0.55);
+  font-size: 0.78rem;
+  line-height: 1.42;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.11s ease, transform 0.11s ease;
+}
+#pwHoverTooltip.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+#pwHoverTooltip .pwt-title {
+  display: block;
+  font-weight: 800;
+  font-size: 0.82rem;
+  color: #FF8C50;
+  margin-bottom: 3px;
+}
+#pwHoverTooltip .pwt-body {
+  color: #E6E6F4;
+}
+body.tips-enabled [data-tip-title] {
+  cursor: help;
+}
+body.tips-enabled button[data-tip-title],
+body.tips-enabled a[data-tip-title],
+body.tips-enabled .tile[data-tip-title] {
+  cursor: pointer;
+}
+
+
+/* === BANDEAU HAUTE LISIBILITÉ AU-DESSUS DU 20x20 & POPUP CENTRÉE SUR ACTION (v104) === */
+.flash-bar {
+  margin: 0 !important;
+  padding: 12px 16px !important;
+  border-radius: 8px !important;
+  background: linear-gradient(90deg, #FFF7ED 0%, #FFFFFF 100%) !important;
+  border: 2px solid var(--orange) !important;
+  border-left: 7px solid var(--orange) !important;
+  color: var(--violet) !important;
+  font-size: 0.96rem !important;
+  font-weight: 800 !important;
+  line-height: 1.42 !important;
+  box-shadow: 0 8px 22px rgba(44, 10, 100, 0.14) !important;
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.flash-bar.show {
+  display: flex !important;
+}
+.flash-bar.err {
+  background: linear-gradient(90deg, #FEF2F2 0%, #FFFFFF 100%) !important;
+  border-color: #DC2626 !important;
+  border-left-color: #DC2626 !important;
+  color: #991B1B !important;
+}
+.flash-bar-close {
+  flex-shrink: 0;
+  padding: 3px 9px;
+  border-radius: 5px;
+  border: 1px solid rgba(44, 10, 100, 0.22);
+  background: var(--white);
+  color: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.flash-bar-close:hover {
+  background: var(--orange);
+  color: var(--violet);
+}
+
+.action-popup-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  background: rgba(18, 3, 44, 0.72);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  cursor: pointer;
+  animation: pwFadeIn 0.14s ease-out;
+}
+.action-popup-backdrop[hidden] {
+  display: none !important;
+}
+@keyframes pwFadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes pwPopScale {
+  from { opacity: 0; transform: scale(0.94) translateY(8px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+.action-popup-card {
+  width: min(100%, 520px);
+  border-radius: 12px;
+  background: var(--white);
+  color: var(--violet);
+  border: 3px solid var(--orange);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+  cursor: default;
+  animation: pwPopScale 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.action-popup-card.err {
+  border-color: #EF4444;
+}
+.action-popup-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 18px;
+  background: linear-gradient(135deg, #2C0A64 0%, #431396 100%);
+  color: var(--white);
+}
+.action-popup-card.err .action-popup-head {
+  background: linear-gradient(135deg, #991B1B 0%, #DC2626 100%);
+}
+.action-popup-kicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.92rem;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+.action-popup-x {
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--white);
+  font-weight: 800;
+  cursor: pointer;
+}
+.action-popup-x:hover {
+  background: var(--orange);
+  color: var(--violet);
+}
+.action-popup-body {
+  padding: 20px 22px 16px;
+  font-size: 1.12rem;
+  font-weight: 700;
+  line-height: 1.5;
+  color: #1E0748;
+  background: #FFFDFB;
+  word-break: break-word;
+}
+.action-popup-card.err .action-popup-body {
+  color: #7F1D1D;
+  background: #FFF8F8;
+}
+.action-popup-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 18px;
+  background: var(--bg);
+  border-top: 1px solid var(--gray);
+}
+.action-popup-opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.77rem;
+  font-weight: 600;
+  color: #5B5374;
+  cursor: pointer;
+  user-select: none;
+}
+.action-popup-opt input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--violet);
+  cursor: pointer;
+}
+.action-popup-ok {
+  padding: 9px 20px;
+  border-radius: 6px;
+  border: 2px solid var(--orange);
+  background: var(--orange);
+  color: var(--violet);
+  font-size: 0.9rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.action-popup-card.err .action-popup-ok {
+  background: #DC2626;
+  border-color: #DC2626;
+  color: var(--white);
+}
+.action-popup-ok:hover {
+  filter: brightness(1.06);
+}
+
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="topbar-nav">
+    <div class="nav-links">
+      <a class="back-portal" href="../index.html">← Tous les jeux du paiement</a>
+    </div>
+    <div class="nav-links">
+      <span style="font-size:0.78rem;font-weight:700;color:var(--blue);">⚡ Tour par tour asynchrone (+1 PA / 15 min · Max 24 PA)</span>
+      <button type="button" id="btnToggleActionPopup" class="back-portal tips-on" data-tip-title="🪟 Popup centrée de résultat (ON / OFF)" data-tip-body="Affiche chaque résultat d'action au centre de l'écran dans une fenêtre très lisible (fermeture en 1 clic). Le bandeau reste aussi affiché juste au-dessus du plateau 20×20.">🪟 Popup action : ON</button>
+      <button type="button" id="btnToggleTips" class="back-portal tips-on" data-tip-title="💡 Aide au survol (ON / OFF)" data-tip-body="Cliquez pour activer ou désactiver toutes les bulles d'explication au passage de la souris (mémorisé automatiquement).">💡 Aide survol : ON</button>
+      <button type="button" id="btnRefresh" class="back-portal" data-tip-title="🔄 Synchroniser la Prod" data-tip-body="Rafraîchit immédiatement la carte 20×20, les positions des agents, la météo et vos PA.">🔄 Sync Prod</button>
+      <button type="button" id="btnDiagApi" class="back-portal" data-tip-title="🧪 Diagnostic api.php" data-tip-body="Vérifie en direct que le serveur PHP répond bien en HTTP 200 et affiche l'emplacement du coffre déporté /_paywak_saves/.">🧪 Vérifier api.php</button>
+      <button type="button" id="btnToggleAdmin" class="back-portal" title="Activer la supervision administrateur sur la carte">🛡️ Admin</button>
+    </div>
+  </div>
+  <div id="apiDiagBar" class="api-diag-bar" hidden>
+    <span id="apiDiagMsg" class="api-diag-status">Diagnostic api.php…</span>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+      <button type="button" class="btn sec" id="btnSetCustomApi" style="padding:4px 8px;font-size:0.74rem;">🔗 Configurer URL API</button>
+      <button type="button" class="btn sec" id="btnResetLocalDemo" style="padding:4px 8px;font-size:0.74rem;">🧹 Reset cache local</button>
+      <button type="button" class="btn sec" id="btnCloseDiag" style="padding:4px 8px;font-size:0.74rem;">✕</button>
+    </div>
+  </div>
+
+  <header class="hero-head">
+    <div>
+      <p class="eyebrow">RPG Tactique Multijoueur · Satire Monétique · v72 Transaction Quest</p>
+      <h1>Donjons &amp; <strong>Transactions</strong></h1>
+      <p>Bienvenue dans la Jungle de la Prod ! Créez vos transactions en <strong>Boutique 🛒</strong>, déjouez <strong>Sentinel &amp; 3-D Secure</strong>, routez via l'<strong>Acquéreur 🏦</strong> jusqu'au <strong>Coffre Settlement 🏛️</strong>… ou envoyez vos rivaux en <strong>Erreur 500</strong>.</p>
+    </div>
+    <div class="guild-scores" id="guildScores">
+      <span class="guild-pill run">🛡️ Gardiens du Run : 0</span>
+      <span class="guild-pill chargeback">🏴‍☠️ Chargeback : 0</span>
+      <span class="guild-pill marchand">💼 Marchands : 0</span>
+    </div>
+  </header>
+
+  <!-- BARRE SUPERVISEUR ADMIN DIRECTEMENT SUR LA CARTE -->
+  <div id="inGameAdminBar" class="admin-bar" hidden>
+    <div class="admin-bar-head">
+      <div>
+        <strong style="color:var(--orange);">🛡️ Mode Superviseur Admin actif</strong>
+        <span style="font-size:0.82rem;color:var(--lilac);margin-left:6px;">Cliquez directement sur n'importe quel personnage de la grille 20×20 (ex. en haut à gauche) pour le supprimer ou le modifier !</span>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+        <span style="font-size:0.73rem;padding:4px 8px;border-radius:4px;background:rgba(16,185,129,0.2);border:1px solid #8FD6B0;color:#ECFDF5;">🔒 Coffre déporté : <code>/_paywak_saves/</code></span>
+        <button type="button" id="btnAdmExportSave" class="btn sec" style="padding:5px 10px;font-size:0.76rem;" title="Télécharger une copie de sécurité de world.json sur votre PC">💾 Exporter sauvegarde</button>
+        <button type="button" id="btnAdmImportSave" class="btn sec" style="padding:5px 10px;font-size:0.76rem;" title="Restaurer un fichier world.json depuis votre PC">📂 Restaurer JSON</button>
+        <input type="file" id="inpAdmImportSave" accept=".json,application/json" hidden>
+        <button type="button" id="btnAdmToggleStats" class="btn sec" style="padding:5px 10px;font-size:0.76rem;" data-tip-title="📊 Télémétrie d'équilibrage (stats.json)" data-tip-body="Affiche en direct les compteurs agrégés dans /_paywak_saves/stats.json : statuts finaux des transactions, activité par guilde, actions et objets les plus utilisés.">📊 Stats Équilibrage</button>
+        <button type="button" id="btnAdmToggleLogs" class="btn sec" style="padding:5px 10px;font-size:0.76rem;">📜 Logs Audit (<span id="admAuditCount">0</span>)</button>
+        <button type="button" id="btnAdmChangeCode" class="btn sec" style="padding:5px 10px;font-size:0.76rem;" data-tip-title="🔑 Modifier le code Superviseur" data-tip-body="Enregistre un nouveau code Admin à 6 caractères dans _paywak_saves/admin_auth.json (hors Git).">🔑 Code Admin</button>
+        <button type="button" id="btnAdmExit" class="btn danger" style="padding:5px 10px;font-size:0.76rem;">Quitter Admin</button>
+      </div>
+    </div>
+
+    <div id="admSelectedBox" class="admin-target-box" hidden>
+      <div style="width:100%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <div id="admSelectedInfo" style="font-size:0.86rem;line-height:1.38;"></div>
+        <button type="button" id="btnAdmDeleteDirect" class="btn danger" style="padding:6px 12px;font-size:0.8rem;">🗑️ Supprimer ce perso</button>
+      </div>
+      <div style="width:100%;display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.14);">
+        <button type="button" id="btnGodAdd5Pa" class="btn sec" style="padding:5px 10px;font-size:0.78rem;">➕ +5 PA</button>
+        <button type="button" id="btnGodPlusPa" class="btn sec" style="padding:5px 10px;font-size:0.78rem;">⚡ +10 PA</button>
+        <button type="button" id="btnGodFullPa" class="btn sec" style="padding:5px 10px;font-size:0.78rem;">🔋 24 PA</button>
+        <span style="display:inline-flex;align-items:center;gap:4px;">
+          <input type="number" id="godCustomPaInp" value="15" min="1" max="150" style="width:54px;padding:4px 6px;border-radius:4px;border:1px solid var(--lilac);background:var(--white);color:var(--violet);font-size:0.78rem;font-weight:700;">
+          <button type="button" id="btnGodCustomPa" class="btn sec" style="padding:4px 9px;font-size:0.78rem;">+ PA</button>
+        </span>
+        <button type="button" id="btnGodPlusGold" class="btn sec" style="padding:5px 10px;font-size:0.78rem;">🪙 +50 Tokens</button>
+        <button type="button" id="btnGodLvlUp" class="btn sec" style="padding:5px 10px;font-size:0.78rem;">⬆️ Grade +1</button>
+        <button type="button" id="btnGodToggle" class="btn" style="padding:5px 12px;font-size:0.78rem;">👑 God Mode : OFF</button>
+      </div>
+      <div style="width:100%;display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px;">
+        <label style="font-size:0.76rem;color:var(--lilac);font-weight:700;">👑 Matériel / Arme :</label>
+        <select id="godWeaponSel" class="inp" style="max-width:250px;padding:4px 8px;font-size:0.78rem;">
+          <option value="tpe98">📟 TPE en fonte de 1998 (+3 ATQ)</option>
+          <option value="pistolet_cb">🔫 Pistolet à Rafale CB (+3 ATQ, port. 2)</option>
+          <option value="scoring">🚨 Règle Scoring Trop Sévère (+5 ATQ)</option>
+          <option value="arc_webhook">🏹 Arc Long à Webhooks HTTP (+4 ATQ, port. 3)</option>
+          <option value="lame_idem">🗡️ Lame d'Idempotence (+3 ATQ, anti-doublon)</option>
+          <option value="arc_retry">🏹 Arc des Retries (+3 ATQ, port. 3, retry d20≥12)</option>
+          <option value="regex">🧬 Regex 2011 (+4 ATQ, +1 DEF)</option>
+          <option value="cb_double">💳 Double-Capture CB (+6 ATQ)</option>
+          <option value="__none__">✋ Aucune arme (poings/Jira)</option>
+        </select>
+        <button type="button" id="btnGodEquipWpn" class="btn sec" style="padding:4px 9px;font-size:0.76rem;">Équiper arme</button>
+
+        <label style="font-size:0.76rem;color:var(--lilac);font-weight:700;margin-left:4px;">Protection :</label>
+        <select id="godArmorSel" class="inp" style="max-width:250px;padding:4px 8px;font-size:0.78rem;">
+          <option value="cloudflare">🚦 Captcha Feux Tricolores (+2 DEF)</option>
+          <option value="tds2">🛡️ Bouclier 3-D Secure v2 (+4 DEF)</option>
+          <option value="postit">📝 Post-it pré-prod (+3 DEF, +1 ATQ)</option>
+          <option value="waf_ko">🚧 WAF « Bloquer tout » (+5 DEF, +1 PA)</option>
+          <option value="casque_dfp">🕵️ Casque Device Fingerprint (−20 Sentinel)</option>
+          <option value="gants_hf">🧤 Gants Hosted Fields (−1 PA tx)</option>
+          <option value="bottes_mc">🥾 Bottes Multi-Canal (Legacy 1 PA)</option>
+          <option value="__none__">🚫 Aucune protection</option>
+        </select>
+        <button type="button" id="btnGodEquipArm" class="btn sec" style="padding:4px 9px;font-size:0.76rem;">Équiper protec.</button>
+      </div>
+    </div>
+
+    <div id="admStatsDrawer" style="margin-top:10px;background:rgba(0,0,0,0.32);border:1px solid rgba(127,211,216,0.35);padding:10px 12px;border-radius:6px;font-size:0.77rem;display:none;"></div>
+    <div id="admAuditDrawer" style="margin-top:10px;max-height:190px;overflow-y:auto;background:rgba(0,0,0,0.28);padding:8px;border-radius:4px;font-size:0.76rem;display:none;"></div>
+  </div>
+
+
+  <div class="arena-layout">
+    <!-- COLONNE GAUCHE : DERNIER RÉSULTAT + CLUSTER 20x20 + MÉTÉO PROD + #INCIDENTS-PROD + LEADERBOARD -->
+    <div class="stack">
+      <div id="flashBar" class="flash-bar" role="status" aria-live="polite">
+        <span id="flashBarText"></span>
+        <button type="button" id="btnCloseFlashBar" class="flash-bar-close" title="Masquer ce bandeau">✕</button>
+      </div>
+      <div class="box-dark">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+          <strong style="font-size:0.96rem;">🎬 Plateau Cluster (20 × 20) — <span id="selectedTileInfo" style="font-weight:400;color:var(--lilac);">Cliquez sur un nœud voisin pour router votre agent, ou sur un rival à portée pour attaquer !</span></strong>
+          <button type="button" id="btnMapZoom" class="back-portal" style="padding:4px 11px;font-size:0.78rem;">🔍 Carte XXL</button>
+        </div>
+        <div id="weatherBanner" class="weather-banner" data-tip-title="🌩️ Météo de la Prod" data-tip-body="Événements globaux automatiques (45 à 120 min) modifiant les règles du cluster : Rush Black Friday, Webhooks tardifs, Route coupée, Pic de refus, CSV manquant ou Gel des MEP.">
+          <span id="weatherBannerText">🌤️ Météo de Prod : Cluster nominal (SLA 99,98 %)</span>
+          <small id="weatherBannerTimer" style="color:var(--cyan);font-weight:700;"></small>
+        </div>
+        <div class="grid-scroll">
+          <div id="pwGrid" class="pw-grid" aria-label="Grille 20x20 Donjons et Transactions"></div>
+        </div>
+        <div class="legend-bar">
+          <span data-tip-title="🛒 Tuile Boutique (1 PA)" data-tip-body="Permet de créer une transaction-mission (10 à 60 Tokens, ×2 sous Black Friday). Jusqu'à 3 commandes ouvertes à la fois.">🛒 Boutique (Commande)</span>
+          <span data-tip-title="🏦 Route Acquéreur (1 PA)" data-tip-body="Permet d'autoriser une transaction créée pour seulement 1 PA (au lieu de 2 PA ailleurs). Peut être coupée par l'événement No Route.">🏦 Route acquéreur (Auth 1 PA)</span>
+          <span data-tip-title="🏛️ Coffre Settlement en (10,10)" data-tip-body="Zone 100 % pacifiée (aucun assaut ni grenade possible). Indispensable pour Collecter (1 PA) puis déclencher le Payout (2 PA, d20 ≥ 8).">🏛️ Coffre Settlement (Collecte/Payout · Zone sûre)</span>
+          <span data-tip-title="🌿 Jungle Legacy PHP 4" data-tip-body="Coûte 2 PA pour entrer (ou 1 PA avec les Bottes Multi-Canal), mais offre +1 d'Esquive / Défense contre les assauts adverses !">🌿 Legacy PHP 4 (2 PA · +1 Esquive)</span>
+          <span data-tip-title="🛍️ Oasis Black Friday" data-tip-body="Zone à fort trafic : fouiller /var/log ici rapporte +6 Tokens supplémentaires en cas de jackpot !">🛍️ Oasis Black Friday (+Fouille)</span>
+          <span data-tip-title="⏳ Timeout 504 &amp; 🧱 Muraille PCI-DSS" data-tip-body="Cases infranchissables pour les agents et les bots, mais les tirs à distance (arcs, pistolets, grenades) passent par-dessus.">⏳ Timeout 504 / 🧱 PCI-DSS (bloqué)</span>
+          <span data-tip-title="📦 Pastilles d'objets au sol" data-tip-body="⚔️ Rouge = Arme ou Grenade · 🛡️ Bleu = Armure (Tête/Torse/Mains/Pieds) · 💚 Vert = Soin ou Énergie.">⚔️ Arme · 🛡️ Armure · 💚 Soin</span>
+        </div>
+      </div>
+
+      <!-- CANAL #INCIDENTS-PROD -->
+      <div class="box-light">
+        <h2><span>💬 Canal <code>#incidents-prod</code> (Bastons &amp; Mauvaise foi)</span></h2>
+        <div class="joke-chips" aria-label="Blagues &amp; excuses rapides de prod">
+          <button type="button" class="joke-chip" data-joke="C'était vert en pré-prod, je jure !">🧪 Vert en pré-prod</button>
+          <button type="button" class="joke-chip" data-joke="Timeout 504 : la banque émettrice fait la sieste.">💤 Timeout 504</button>
+          <button type="button" class="joke-chip" data-joke="C'est pas un bug, c'est une feature 3DS surprise !">🎭 Feature surprise</button>
+          <button type="button" class="joke-chip" data-joke="Écart de 0,02 € sur le settlement, personne ne sort !">📊 Écart 0,02 €</button>
+          <button type="button" class="joke-chip" data-joke="Le webhook est arrivé après le remboursement, mais il veut participer.">🔁 Webhook tardif</button>
+        </div>
+        <form id="shoutForm" style="display:flex;gap:8px;margin-bottom:10px;">
+          <input type="text" id="shoutInp" class="inp" autocomplete="off" data-keeper-ignore="true" data-lpignore="true" maxlength="110" placeholder="Lancer une blague ou une excuse en prod…">
+          <button type="submit" class="btn sec" style="white-space:nowrap;">😂 Envoyer (0 PA)</button>
+        </form>
+        <div id="slackFeed" class="slack-feed"></div>
+      </div>
+
+      <!-- MONITORING DES AGENTS -->
+      <div class="box-light">
+        <h2><span>🏆 Agents connectés sur le Cluster</span><small id="playerCountLbl" style="font-size:0.78rem;color:var(--blue);"></small></h2>
+        <div style="overflow-x:auto;">
+          <table class="roster-table">
+            <thead>
+              <tr><th>Agent</th><th>Guilde</th><th>Grade</th><th>SLA (PV)</th><th>Nœud</th><th>Outil actif</th><th>KO 500 / Crashs</th></tr>
+            </thead>
+            <tbody id="rosterBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- COLONNE DROITE : CONNEXION SSH OU FICHE AGENT -->
+    <aside class="stack">
+      <!-- CONNEXION / CRÉATION (100 % compatible gestionnaires de mots de passe / Keeper) -->
+      <div class="box-light" id="authBox">
+        <h2><span>🔑 Connexion / Création d'Agent</span></h2>
+        <p style="margin:0 0 10px;font-size:0.86rem;line-height:1.4;">
+          Saisissez votre identifiant d'agent et votre mot de passe (compatible <strong>Keeper</strong>). Si le compte n'existe pas encore, l'agent est créé immédiatement avec <strong>20 PA</strong> !
+        </p>
+        <form id="loginForm" method="post" action="#login" autocomplete="on" style="display:grid;gap:10px;">
+          <div>
+            <label for="username" style="font-weight:700;font-size:0.8rem;display:block;margin-bottom:3px;color:var(--violet);">Identifiant (Pseudo de l'Agent)</label>
+            <input type="text" id="username" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" class="inp" maxlength="24" placeholder="Ex: Alex-Root-Master" required>
+          </div>
+          <div>
+            <label for="password" style="font-weight:700;font-size:0.8rem;display:block;margin-bottom:3px;color:var(--violet);">Mot de passe</label>
+            <input type="password" id="password" name="password" autocomplete="current-password" class="inp" maxlength="128" placeholder="Mot de passe (3+ caractères)" required>
+          </div>
+
+          <details style="background:var(--white);border:1px solid var(--gray);border-radius:4px;padding:8px 10px;">
+            <summary style="cursor:pointer;font-weight:700;font-size:0.8rem;color:var(--blue);user-select:none;">⚙️ Options du 1er déploiement (Guilde, Avatar &amp; Devise)</summary>
+            <div style="display:grid;gap:8px;margin-top:8px;">
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <div>
+                  <label for="pwCamp" style="font-weight:700;font-size:0.76rem;display:block;margin-bottom:2px;color:var(--violet);">Guilde</label>
+                  <select id="pwCamp" class="inp" autocomplete="off" data-keeper-ignore="true" data-lpignore="true">
+                    <option value="run">🛡️ Gardiens du Run</option>
+                    <option value="chargeback">🏴‍☠️ Syndicat Chargeback</option>
+                    <option value="marchand">💼 Marchands Pressés</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="pwIco" style="font-weight:700;font-size:0.76rem;display:block;margin-bottom:2px;color:var(--violet);">Avatar</label>
+                  <select id="pwIco" class="inp" autocomplete="off" data-keeper-ignore="true" data-lpignore="true">
+                    <option value="🛠️">🛠️ Astreinte Xploit</option>
+                    <option value="🛡️">🛡️ Analyste Fraude</option>
+                    <option value="📊">📊 Maître Réconcil'</option>
+                    <option value="💼">💼 Product Manager</option>
+                    <option value="🛒">🛒 Roi E-Commerce</option>
+                    <option value="🤖">🤖 Bot Carding</option>
+                    <option value="🏴‍☠️">🏴‍☠️ Baron du VPN</option>
+                    <option value="🕵️">🕵️ Auditeur PCI</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label for="pwMotto" style="font-weight:700;font-size:0.76rem;display:block;margin-bottom:2px;color:var(--violet);">Devise d'astreinte (optionnel)</label>
+                <input type="text" id="pwMotto" class="inp" maxlength="60" autocomplete="off" data-keeper-ignore="true" data-lpignore="true" data-1p-ignore="true" placeholder="Ex: Pas de mise en prod le vendredi à 17h !">
+              </div>
+              <div>
+                <label for="pwSilStyle" style="font-weight:700;font-size:0.76rem;display:block;margin-bottom:2px;color:var(--violet);">Silhouette / Style (Feuille D&amp;D)</label>
+                <select id="pwSilStyle" class="inp" autocomplete="off" data-keeper-ignore="true" data-lpignore="true">
+                  <option value="aventurier">🧙 Aventurier (Cape &amp; Bâton)</option>
+                  <option value="guerriere">🏹 Guerrière (Tresse &amp; Cape)</option>
+                  <option value="chevalier">🛡️ Chevalier (Carrure large)</option>
+                  <option value="mage">🔮 Mage de Prod (Capuche)</option>
+                </select>
+              </div>
+            </div>
+          </details>
+
+          <button type="submit" class="btn">🚀 Se connecter / Déployer en Prod</button>
+        </form>
+      </div>
+
+      <!-- FICHE DE L'AGENT CONNECTÉ -->
+      <div class="box-light" id="heroBox" hidden>
+        <h2>
+          <span id="meHeaderName">🛠️ Mon Agent</span>
+          <button type="button" id="btnLogout" class="btn sec" style="padding:4px 9px;font-size:0.76rem;">Déconnexion</button>
+        </h2>
+        <div class="stats-grid">
+          <div class="st-box" data-tip-title="⚡ Points d'Action (PA)" data-tip-body="Budget d'actions de votre agent : +1 PA régénéré automatiquement toutes les 15 minutes jusqu'à 24 PA maximum."><small>Points d'Action</small><strong id="mePa">20 / 24</strong></div>
+          <div class="st-box" data-tip-title="❤️ SLA (Points de Vie)" data-tip-body="Disponibilité de votre agent. À 0 SLA, vous tombez en Erreur 500 (perte d'une partie des Tokens et failover vers une autre case)."><small>SLA (PV)</small><strong id="meHp">40 / 40</strong></div>
+          <div class="st-box" data-tip-title="🏆 Grade &amp; Expérience (XP)" data-tip-body="Gagnez de l'XP en fouillant, en réussissant des Payouts (+15 XP) ou en combat. Chaque grade augmente vos SLA max (+5) et votre impact !"><small>Grade &amp; XP</small><strong id="meLvl">N1 (0)</strong></div>
+          <div class="st-box" data-tip-title="⚔️ Impact (ATQ) &amp; Portée" data-tip-body="Puissance d'attaque et distance maximale de tir en cases (1 = mêlée, 2 = pistolet, 3 = arc/arbalète)."><small>Impact / Portée</small><strong id="meAtk">7 (1 c.)</strong></div>
+          <div class="st-box" data-tip-title="🛡️ Pare-feu (DEF)" data-tip-body="Cumul de vos 4 pièces d'armure (Tête, Torse, Mains, Pieds). Réduit les dégâts reçus lors des assauts et grenades."><small>Pare-feu (DEF)</small><strong id="meDef">1</strong></div>
+          <div class="st-box" data-tip-title="🪙 Trésorerie (Tokens)" data-tip-body="Monnaie gagnée via la fouille, les Payouts de transactions, les KO adverses ou le recyclage. Sert à s'équiper au Distributeur IT."><small>Trésorerie</small><strong id="meGold">12 Tok.</strong></div>
+        </div>
+        <div id="nextPaHint" style="font-size:0.78rem;color:var(--blue);font-weight:600;margin-bottom:8px;text-align:center;"></div>
+        <div class="trust-strip" data-tip-title="🤝 Jauge de Confiance (0 à 10)" data-tip-body="Monte avec un Remboursement (+1) ou 3 Payouts sans échec (+1). Baisse en cas de Tir ami (−2) ou d'Autorisation expirée (−1). À 8+, créer une commande coûte 0 PA ; à 2 ou moins, Sentinel ajoute +15 de risque !">
+          <span style="font-weight:800;color:var(--violet);white-space:nowrap;">🤝 Confiance : <span id="meTrustVal">5/10</span></span>
+          <div class="trust-bar-track"><div id="meTrustBar" class="trust-bar-fill" style="width:50%;"></div></div>
+          <small id="meTrustHint" style="color:var(--blue);font-weight:700;white-space:nowrap;">Neutre</small>
+        </div>
+        <div id="meBuffStrip" style="display:none;margin-bottom:8px;padding:4px 8px;border-radius:4px;background:#DCFCE7;color:#166534;font-size:0.75rem;font-weight:700;text-align:center;">🧾 Élixir de Lettrage actif : prochain Payout garanti sans d20 !</div>
+
+        <div class="dpad-wrap">
+          <div class="dpad" aria-label="Routage 8 directions">
+            <button type="button" data-mv="-1,-1">↖</button>
+            <button type="button" data-mv="0,-1">↑</button>
+            <button type="button" data-mv="1,-1">↗</button>
+            <button type="button" data-mv="-1,0">←</button>
+            <button type="button" id="btnCenterMe" title="Ma coordonnée">🎯</button>
+            <button type="button" data-mv="1,0">→</button>
+            <button type="button" data-mv="-1,1">↙</button>
+            <button type="button" data-mv="0,1">↓</button>
+            <button type="button" data-mv="1,1">↘</button>
+          </div>
+          <div style="flex:1;display:grid;gap:6px;min-width:160px;">
+            <button type="button" class="btn ctx-tile-btn" id="btnCtxTile" data-tip-title="🎯 Action spéciale du nœud" data-tip-body="Action contextuelle liée à votre case actuelle : Créer une commande (🛒 Boutique), Autoriser à 1 PA (🏦 Route acquéreur) ou Collecter / Payout (🏛️ Coffre Settlement)." hidden>🛒 Créer une commande</button>
+            <button type="button" class="btn" id="btnPickup" data-tip-title="📦 Ramasser l'artefact au sol (1 PA)" data-tip-body="Récupère l'objet visible sur votre case actuelle et le place dans votre Besace (6 emplacements max).">📦 Ramasser (1 PA)</button>
+            <button type="button" class="btn sec" id="btnDig" data-tip-title="🔍 Fouiller /var/log (2 PA)" data-tip-body="Lance un grep dans les vieux journaux du serveur (2 PA) : 45 % de chance de dénicher un objet aléatoire (+4 XP, si besace < 6), 37 % de débloquer 4 à 10 Tokens (+6 sur Oasis Black Friday 🛍️, +3 XP), et 18 % de réveiller un vieux bug de 2012 (−3 à −6 SLA, sans jamais vous tuer).">🔍 Fouiller /var/log (2 PA)</button>
+          </div>
+        </div>
+
+        <div id="targetCard" style="margin-top:12px;padding:10px;border-radius:4px;background:#FFF4ED;border:1px solid var(--orange);" hidden>
+          <div id="targetInfo" style="font-size:0.84rem;margin-bottom:8px;"></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn danger" id="btnAttack" data-tip-title="⚡ Assaut direct (3 PA)" data-tip-body="Attaque la cible sélectionnée avec votre arme équipée (+1 PA si vous portez la Cuirasse WAF). Interdit sur le Coffre Settlement.">⚡ Envoyer un Assaut (3 PA)</button>
+            <button type="button" class="btn" id="btnGrenadeCb" data-tip-title="💣 Grenade Chargeback (2 PA)" data-tip-body="Portée 3 cases : inflige 13 dégâts moins DEF/3 et consomme la grenade de votre besace." hidden>💣 Chargeback (2 PA)</button>
+            <button type="button" class="btn" id="btnGrenade504" data-tip-title="🧨 Grenade Timeout 504 (2 PA)" data-tip-body="Portée 3 cases : inflige 16 dégâts moins DEF/3 et consomme la grenade 504 de votre besace." hidden>🧨 Grenade 504 (2 PA)</button>
+          </div>
+        </div>
+
+        <h2 style="margin-top:16px;"><span>📜 Feuille de Personnage (Emplacements Corps &amp; Soin)</span></h2>
+        <div class="dnd-sheet">
+          <div class="dnd-top-grid">
+            <div class="body-paperdoll" aria-label="Emplacements d'armure sur le corps">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;">
+                <span style="font-size:0.7rem;font-weight:800;text-transform:uppercase;color:var(--blue);letter-spacing:0.5px;">🧍 Silhouette SVG</span>
+                <select id="dndSilSelect" aria-label="Choisir le style de silhouette" style="padding:2px 5px;border-radius:4px;border:1px solid var(--gray);background:var(--white);color:var(--violet);font-size:0.7rem;font-weight:700;">
+                  <option value="aventurier">Aventurier</option>
+                  <option value="guerriere">Guerrière</option>
+                  <option value="chevalier">Chevalier</option>
+                  <option value="mage">Mage</option>
+                </select>
+              </div>
+              <div id="dndSvgWrap" style="display:flex;justify-content:center;align-items:center;padding:4px 0;background:linear-gradient(180deg,#2C0A64 0%,#19053C 100%);border-radius:6px;border:1px solid var(--blue);"></div>
+              <div id="svgZonePanel" class="svg-zone-panel" hidden>
+                <span id="svgZoneText">Cliquez sur Tête, Torse, Mains ou Pieds.</span>
+                <button type="button" id="btnEquipZoneBag" class="btn sec" style="padding:3px 8px;font-size:0.71rem;white-space:nowrap;" hidden>Équiper</button>
+              </div>
+              <div class="body-slot" style="border-left-color:var(--violet);">
+                <div><small>🪖 Tête</small><strong id="slotHead">Casque vierge</strong></div>
+              </div>
+              <div class="body-slot torso">
+                <div><small>🦺 Torse</small><strong id="slotTorso">Plastron 3-D Secure v2</strong></div>
+              </div>
+              <div class="body-slot hands">
+                <div><small>🧤 Mains</small><strong id="slotHands">Gants nus</strong></div>
+              </div>
+              <div class="body-slot feet">
+                <div><small>🥾 Pieds</small><strong id="slotFeet">Bottes standards</strong></div>
+              </div>
+            </div>
+
+            <div class="dnd-right-col">
+              <div class="dnd-slot-card">
+                <small>⚔️ Main / Arme (Mêlée · Arc · Pistolet · Grenade)</small>
+                <div id="meWeapon" style="font-weight:700;color:var(--violet);">Pistolet à Rafale de Tickets CB</div>
+              </div>
+              <div class="dnd-slot-card soin">
+                <small>🧪 Soin / Utilitaire &amp; Reliques</small>
+                <div id="meHealSlot" style="font-weight:700;color:#14532D;">Fiole Rollback d'urgence (+14 SLA)</div>
+                <span id="meArmor" style="display:none;"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="dnd-dice-bar">
+            <div class="d20-readout" id="d20Readout">
+              <span class="d20-num" id="d20LastNum">20</span>
+              <span id="d20LastTxt">Prêt pour un jet de d20 (0 PA)</span>
+            </div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <button type="button" class="btn sec" style="padding:4px 9px;font-size:0.74rem;" data-d20="attaque" data-tip-title="🎲 Jet de d20 Attaque (0 PA)" data-tip-body="Lance un dé 20 faces gratuit + la moitié de votre ATQ et publie le résultat dans l'historique et #incidents-prod.">🎲 d20 Attaque</button>
+              <button type="button" class="btn sec" style="padding:4px 9px;font-size:0.74rem;" data-d20="defense" data-tip-title="🛡️ Jet de Sauvegarde Pare-Feu (0 PA)" data-tip-body="Lance un d20 gratuit + votre score de DEF totale.">🛡️ d20 Sauvegarde</button>
+              <button type="button" class="btn sec" style="padding:4px 9px;font-size:0.74rem;" data-d20="initiative" data-tip-title="⚡ Jet d'Initiative Prod (0 PA)" data-tip-body="Lance un d20 gratuit + votre Grade actuel.">⚡ d20 Init</button>
+            </div>
+          </div>
+
+          <div style="margin-top:10px;font-size:0.72rem;font-weight:800;text-transform:uppercase;color:var(--blue);letter-spacing:0.5px;">⚔️ Historique de combat &amp; jets récents</div>
+          <div id="combatHistoryBox" class="combat-hist-box">
+            <div class="ch-row">Aucun assaut ni jet de dé enregistré pour le moment.</div>
+          </div>
+        </div>
+        <div id="dykBox" class="dyk-toast" hidden>
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+            <div id="dykContent"></div>
+            <button type="button" id="btnCloseDyk" class="btn sec" style="padding:2px 7px;font-size:0.7rem;flex-shrink:0;">Compris ✓</button>
+          </div>
+        </div>
+
+        <h2 style="margin-top:14px;" data-tip-title="💳 Cycle complet d'une transaction-mission" data-tip-body="1) Créez une commande sur une 🛒 Boutique (max 3 ouvertes). 2) Passez Sentinel / 3-DS si demandé. 3) Autorisez (1 PA sur 🏦 Route acquéreur, 2 PA ailleurs). 4) Capturez sous 2 h. 5) Allez au 🏛️ Coffre Settlement en (10,10) pour Collecter puis encaisser le Payout (+Tokens &amp; +15 XP) !">
+          <span>💳 Mes transactions (<span id="myTxOpenCount">0</span>/3 ouvertes)</span>
+          <small id="myTxTileHint" style="font-size:0.72rem;color:var(--blue);font-weight:700;"></small>
+        </h2>
+        <div id="myTxList" class="tx-list">
+          <div style="color:#7B7496;font-size:0.8rem;">Aucune transaction active. Allez sur une <strong>🛒 Boutique</strong> pour initier une commande !</div>
+        </div>
+
+        <h2 style="margin-top:14px;"><span>🎒 Besace / Backlog (<span id="bagCount">0</span>/6)</span></h2>
+        <div id="bagList" class="bag-list"></div>
+      </div>
+
+      <!-- MACHINE À CAFÉ / DISTRIBUTEUR IT -->
+      <div class="box-light" id="shopBox" hidden>
+        <h2><span>🏪 Distributeur IT de l'Open-Space</span></h2>
+        <div id="shopList" style="display:grid;gap:6px;font-size:0.82rem;"></div>
+      </div>
+    </aside>
+  </div>
+</main>
+<div id="actionPopupBackdrop" class="action-popup-backdrop" onclick="if(event.target===this&&window.__pwClosePopup)window.__pwClosePopup()" role="dialog" aria-modal="true" aria-labelledby="actionPopupTitle" style="display:none;" hidden>
+  <div id="actionPopupCard" class="action-popup-card">
+    <div class="action-popup-head">
+      <span id="actionPopupTitle" class="action-popup-kicker">⚡ Résultat de l'action</span>
+      <button type="button" id="btnActionPopupX" class="action-popup-x" onclick="window.__pwClosePopup && window.__pwClosePopup()" aria-label="Fermer">✕</button>
+    </div>
+    <div id="actionPopupBody" class="action-popup-body" onclick="window.__pwClosePopup && window.__pwClosePopup()"></div>
+    <div class="action-popup-foot">
+      <label class="action-popup-opt" title="Garde uniquement le bandeau au-dessus du 20×20 lors des déplacements simples d'une case">
+        <input type="checkbox" id="chkSkipMovePopup">
+        <span>Pas de popup sur simple déplacement</span>
+      </label>
+      <button type="button" id="btnActionPopupOk" class="action-popup-ok" onclick="window.__pwClosePopup && window.__pwClosePopup()">OK · Fermer (Clic)</button>
+    </div>
+  </div>
+</div>
+<div id="pwHoverTooltip" role="tooltip" aria-hidden="true"></div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const STORAGE_CRED = 'pw_prod_cred_v1';
+  const STORAGE_DYK  = 'pw_did_you_know_seen_v72';
+
+  const DYK_DEFS = {
+    challenge: {
+      title: '💡 Le savais-tu ? — 3-D Secure & Challenge',
+      lines: 'Le 3-D Secure vérifie que l\'acheteur est bien le titulaire légitime de la carte lors d\'un risque modéré ou élevé.<br>Un défi réussi protège contre la fraude, mais un défi raté provoque souvent un abandon de panier.'
+    },
+    review: {
+      title: '💡 Le savais-tu ? — Revue Manuelle (Sentinel)',
+      lines: 'Quand un score de risque Sentinel est très élevé sans être certain à 100 %, la commande est mise en attente d\'analyse.<br>L\'équipe Risk vérifie alors les signaux avant d\'accepter la commande ou de la bloquer définitivement.'
+    },
+    authorized: {
+      title: '💡 Le savais-tu ? — Autorisation Acquéreur',
+      lines: 'L\'autorisation réserve le plafond sur la carte du client auprès de la banque émettrice via la route acquéreur.<br>Aucun argent n\'est encore débité : sans capture avant l\'expiration, la réservation tombe à l\'eau !'
+    },
+    captured: {
+      title: '💡 Le savais-tu ? — Capture (Totale ou Partielle)',
+      lines: 'La capture confirme l\'encaissement réel (par exemple à l\'expédition du colis, en totalité ou partiellement en cas de rupture).<br>Une fois capturée, la transaction peut partir en collecte financière ou faire l\'objet d\'un remboursement.'
+    },
+    collected: {
+      title: '💡 Le savais-tu ? — Collecte & Réconciliation',
+      lines: 'La collecte regroupe les flux financiers reçus des acquéreurs dans le Coffre de Settlement.<br>La réconciliation (lettrage) vérifie au centime près que chaque transaction capturée correspond bien aux fonds reçus.'
+    },
+    paid_out: {
+      title: '💡 Le savais-tu ? — Payout Marchand',
+      lines: 'Le Payout est le virement final des fonds rapprochés vers la trésorerie du marchand, net des éventuels frais ou remboursements.<br>Trois Payouts consécutifs sans erreur de lettrage renforcent votre jauge de Confiance sur le cluster !'
+    }
+  };
+
+  let cred = { pid: '', pin: '', name: '' };
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_CRED) || 'null');
+    if (saved && saved.pid && saved.pin) cred = saved;
+  } catch (e) {}
+
+  let W = null;
+  let selectedTargetId = '';
+
+  const STORAGE_ACTION_POPUP = 'pw_action_popup_v1';
+  const STORAGE_SKIP_MOVE_POPUP = 'pw_skip_move_popup_v1';
+  let actionPopupEnabled = localStorage.getItem(STORAGE_ACTION_POPUP) !== '0';
+  let skipMovePopup = localStorage.getItem(STORAGE_SKIP_MOVE_POPUP) === '1';
+
+  function syncActionPopupUI() {
+    const btn = $('btnToggleActionPopup');
+    if (btn) {
+      btn.textContent = actionPopupEnabled ? '🪟 Popup action : ON' : '🪟 Popup action : OFF';
+      btn.classList.toggle('tips-on', actionPopupEnabled);
+      btn.classList.toggle('tips-off', !actionPopupEnabled);
+    }
+    const chk = $('chkSkipMovePopup');
+    if (chk) chk.checked = skipMovePopup;
+  }
+
+  let lastPopupAction = '';
+  let lastPopupIsErr = false;
+
+  function closeActionPopup() {
+    const bd = $('actionPopupBackdrop');
+    if (bd) {
+      bd.hidden = true;
+      bd.style.display = 'none';
+    }
+  }
+  window.__pwClosePopup = closeActionPopup;
+
+  function openActionPopup(msg, isErr = false, actName = '') {
+    const bd = $('actionPopupBackdrop');
+    const card = $('actionPopupCard');
+    const titleEl = $('actionPopupTitle');
+    const bodyEl = $('actionPopupBody');
+    if (!bd || !card || !bodyEl) return;
+    lastPopupAction = actName || '';
+    lastPopupIsErr = !!isErr;
+    const chk = $('chkSkipMovePopup');
+    if (chk) chk.checked = skipMovePopup;
+    card.className = 'action-popup-card' + (isErr ? ' err' : '');
+    if (titleEl) {
+      titleEl.textContent = isErr ? '🚨 Action impossible / Alerte Prod' : '⚡ Résultat de l\'action';
+    }
+    bodyEl.textContent = msg;
+    bd.hidden = false;
+    bd.style.display = 'flex';
+    setTimeout(() => { $('btnActionPopupOk')?.focus(); }, 15);
+  }
+
+  function showFlash(msg, isErr = false, opts = {}) {
+    if (!msg) return;
+    const el = $('flashBar');
+    const txtEl = $('flashBarText');
+    if (el) {
+      if (txtEl) txtEl.textContent = (isErr ? '🚨 ' : '⚡ ') + msg;
+      else el.textContent = msg;
+      el.className = 'flash-bar show' + (isErr ? ' err' : '');
+      clearTimeout(showFlash._t);
+      showFlash._t = setTimeout(() => { el.className = 'flash-bar'; }, 14000);
+    }
+    const chkDom = $('chkSkipMovePopup');
+    if (chkDom && chkDom.checked !== skipMovePopup) {
+      skipMovePopup = !!chkDom.checked;
+      try { localStorage.setItem(STORAGE_SKIP_MOVE_POPUP, skipMovePopup ? '1' : '0'); } catch (e) {}
+    }
+    const actName = (opts && opts.action) ? String(opts.action) : '';
+    const isMoveOk = !isErr && actName === 'move';
+    const shouldPop = (opts && opts.noPopup)
+      ? false
+      : (actionPopupEnabled && !(isMoveOk && skipMovePopup));
+    if (shouldPop) {
+      openActionPopup(msg, isErr, actName);
+    }
+  }
+
+
+  function itemRarity(it) {
+    if (!it) return { key: 'commun', lbl: 'Commun', pwr: 0 };
+    if (it.rarity && it.rarity_lbl) return { key: it.rarity, lbl: it.rarity_lbl, pwr: it.power || 0 };
+    const pwr = ((it.atk||0)*3) + ((it.def||0)*3) + Math.max(0, (it.rng||1)-1)*2.5 + ((it.hp||0)/4) + ((it.pa||0)*2) + ((it.dmg||0)/2.5) + (it.fx_power||0);
+    if (pwr < 9.5)  return { key: 'commun',   lbl: 'Commun',   pwr };
+    if (pwr < 14.0) return { key: 'rare',     lbl: 'Rare',     pwr };
+    if (pwr < 18.0) return { key: 'epique',   lbl: 'Épique',   pwr };
+    return                 { key: 'mythique', lbl: 'Mythique', pwr };
+  }
+
+
+  let pickedBodyZone = '';
+
+  function renderCharacterSvg(styleKey, armedZones, wpnIco) {
+    const wrap = $('dndSvgWrap');
+    if (!wrap) return;
+    const cHead  = armedZones.head  ? '#FF8C50' : '#D3D3F8';
+    const cTorso = armedZones.torso ? '#FF8C50' : '#A78BFA';
+    const cHands = armedZones.hands ? '#7FD3D8' : '#C4B5FD';
+    const cFeet  = armedZones.feet  ? '#8FD6B0' : '#DDD6FE';
+    const capeFill = 'rgba(255,140,80,0.22)';
+
+    const pH = pickedBodyZone === 'head'  ? ' svg-zone-picked' : '';
+    const pT = pickedBodyZone === 'torso' ? ' svg-zone-picked' : '';
+    const pG = pickedBodyZone === 'hands' ? ' svg-zone-picked' : '';
+    const pF = pickedBodyZone === 'feet'  ? ' svg-zone-picked' : '';
+
+    let headSvg = `<circle class="svg-zone-hit${pH}" data-svg-zone="head" cx="52" cy="22" r="8.5" fill="${cHead}" stroke="#FFFFFF" stroke-width="1.5"/>`;
+    let bodySvg = `<rect class="svg-zone-hit${pT}" data-svg-zone="torso" x="44" y="32" width="16" height="24" rx="5" fill="${cTorso}" stroke="#FFFFFF" stroke-width="1.5"/>`;
+    let capeSvg = `<path d="M45 33 L24 72 L43 68 Z" fill="${capeFill}" stroke="${cTorso}" stroke-width="1.2"/>`;
+    let staffSvg = `<line x1="25" y1="16" x2="22" y2="88" stroke="#FF8C50" stroke-width="2.6" stroke-linecap="round"/>`;
+
+    if (styleKey === 'guerriere') {
+      headSvg = `<g class="svg-zone-hit${pH}" data-svg-zone="head"><circle cx="52" cy="22" r="8" fill="${cHead}" stroke="#FFFFFF" stroke-width="1.5"/><path d="M59 20 Q70 25 67 37" fill="none" stroke="${cHead}" stroke-width="3.2" stroke-linecap="round"/></g>`;
+      bodySvg = `<path class="svg-zone-hit${pT}" data-svg-zone="torso" d="M45 32 L59 32 L56 56 L48 56 Z" fill="${cTorso}" stroke="#FFFFFF" stroke-width="1.5"/>`;
+      capeSvg = `<path d="M58 33 L78 74 L56 69 Z" fill="${capeFill}" stroke="${cTorso}" stroke-width="1.2"/>`;
+    } else if (styleKey === 'chevalier') {
+      headSvg = `<rect class="svg-zone-hit${pH}" data-svg-zone="head" x="44.5" y="13" width="15" height="16" rx="4" fill="${cHead}" stroke="#FFFFFF" stroke-width="1.5"/>`;
+      bodySvg = `<path class="svg-zone-hit${pT}" data-svg-zone="torso" d="M38 32 L66 32 L62 56 L42 56 Z" fill="${cTorso}" stroke="#FFFFFF" stroke-width="1.6"/>`;
+      capeSvg = `<path d="M40 34 L26 75 L42 71 Z" fill="rgba(127,211,216,0.2)" stroke="${cHands}" stroke-width="1.2"/>`;
+    } else if (styleKey === 'mage') {
+      headSvg = `<g class="svg-zone-hit${pH}" data-svg-zone="head"><path d="M42 26 L52 9 L62 26 Z" fill="${cHead}" stroke="#FFFFFF" stroke-width="1.5"/><circle cx="52" cy="23" r="6.5" fill="#2C0A64" stroke="${cHead}" stroke-width="1.2"/></g>`;
+      bodySvg = `<path class="svg-zone-hit${pT}" data-svg-zone="torso" d="M45 32 L59 32 L64 62 L40 62 Z" fill="${cTorso}" stroke="#FFFFFF" stroke-width="1.5"/>`;
+      capeSvg = '';
+    }
+
+    const armsSvg = `
+      <g class="svg-zone-hit${pG}" data-svg-zone="hands">
+        <line x1="45" y1="36" x2="29" y2="48" stroke="${cHands}" stroke-width="4.2" stroke-linecap="round"/>
+        <line x1="59" y1="36" x2="73" y2="48" stroke="${cHands}" stroke-width="4.2" stroke-linecap="round"/>
+        <circle cx="28" cy="49" r="3.5" fill="${cHands}" stroke="#FFFFFF" stroke-width="1.2"/>
+        <circle cx="74" cy="49" r="3.5" fill="${cHands}" stroke="#FFFFFF" stroke-width="1.2"/>
+      </g>
+    `;
+    const legsSvg = `
+      <line x1="47" y1="56" x2="43" y2="82" stroke="#DDD6FE" stroke-width="4.6" stroke-linecap="round"/>
+      <line x1="57" y1="56" x2="61" y2="82" stroke="#DDD6FE" stroke-width="4.6" stroke-linecap="round"/>
+      <g class="svg-zone-hit${pF}" data-svg-zone="feet">
+        <rect x="38" y="81" width="9" height="7" rx="2.5" fill="${cFeet}" stroke="#FFFFFF" stroke-width="1.3"/>
+        <rect x="57" y="81" width="9" height="7" rx="2.5" fill="${cFeet}" stroke="#FFFFFF" stroke-width="1.3"/>
+      </g>
+    `;
+
+    wrap.innerHTML = `<svg viewBox="0 0 104 96" width="116" height="100" role="img" aria-label="Silhouette du personnage avec zones cliquables">` +
+      capeSvg + staffSvg + legsSvg + bodySvg + armsSvg + headSvg +
+      `<text x="86" y="24" font-size="14" text-anchor="middle">${esc(wpnIco || '⚔️')}</text>` +
+      `</svg>`;
+
+    wrap.querySelectorAll('[data-svg-zone]').forEach(el => {
+      el.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        pickedBodyZone = (pickedBodyZone === el.dataset.svgZone) ? '' : el.dataset.svgZone;
+        renderAll();
+      });
+    });
+  }
+
+  function refreshBodyZoneInspector(me) {
+    const panel = $('svgZonePanel');
+    const txtEl = $('svgZoneText');
+    const eqBtn = $('btnEquipZoneBag');
+    const zoneMap = { head: 'slotHead', torso: 'slotTorso', hands: 'slotHands', feet: 'slotFeet' };
+    Object.entries(zoneMap).forEach(([zKey, domId]) => {
+      const card = $(domId) ? $(domId).closest('.body-slot') : null;
+      if (card) {
+        card.classList.toggle('is-picked', pickedBodyZone === zKey);
+        card.onclick = () => {
+          pickedBodyZone = (pickedBodyZone === zKey) ? '' : zKey;
+          renderAll();
+        };
+      }
+    });
+    if (!panel || !txtEl || !eqBtn) return;
+    if (!me || !pickedBodyZone) {
+      panel.hidden = true;
+      return;
+    }
+    const labels = { head: '🪖 Tête', torso: '🦺 Torse', hands: '🧤 Mains', feet: '🥾 Pieds' };
+    const slotKey = 'arm_' + pickedBodyZone;
+    const eqId = me[slotKey] || (pickedBodyZone === 'torso' ? me.armor : '');
+    const eqObj = eqId && W && W.catalog && W.catalog[eqId];
+    const bag = Array.isArray(me.bag) ? me.bag : [];
+    const bagMatchIdx = bag.findIndex(id => {
+      const c = W && W.catalog && W.catalog[id];
+      return c && c.slot === 'armor' && (c.body || 'torso') === pickedBodyZone;
+    });
+
+    panel.hidden = false;
+    txtEl.innerHTML = `<strong>${labels[pickedBodyZone]}</strong> : ` +
+      (eqObj ? `${eqObj.ico} ${esc(eqObj.name)} (+${eqObj.def} DEF)` : '<em>Vide</em>');
+
+    if (bagMatchIdx !== -1) {
+      const cand = W.catalog[bag[bagMatchIdx]];
+      eqBtn.hidden = false;
+      eqBtn.textContent = `Équiper ${cand.ico}`;
+      eqBtn.onclick = () => doAction({ action: 'use_item', idx: bagMatchIdx });
+    } else {
+      eqBtn.hidden = true;
+    }
+  }
+
+
+  const STORAGE_REMOTE_API = 'pw_remote_api_url_v1';
+  /* Endpoints distants Free.fr testés automatiquement dans l'ordre (HTTPS Pages Perso 2026 puis HTTP classique, puis ./api.php local) */
+  const DEFAULT_REMOTE_APIS = [
+    'https://bernard.sylvain.pages-perso.free.fr/jeux/paywak/api.php',
+    'https://bernard-sylvain.pages-perso.free.fr/jeux/paywak/api.php',
+    'http://bernard.sylvain.free.fr/jeux/paywak/api.php'
+  ];
+  let cachedWorkingApiUrl = '';
+
+  (function checkQueryApiOverride() {
+    try {
+      const qp = new URLSearchParams(window.location.search).get('api');
+      if (qp && /^https?:\/\//i.test(qp.trim())) {
+        localStorage.setItem(STORAGE_REMOTE_API, qp.trim());
+      }
+    } catch (e) {}
+  })();
+
+  function getApiCandidateList() {
+    const out = [];
+    try {
+      const custom = (localStorage.getItem(STORAGE_REMOTE_API) || '').trim();
+      if (custom) out.push(custom);
+    } catch (e) {}
+    if (cachedWorkingApiUrl && out.indexOf(cachedWorkingApiUrl) === -1) {
+      out.push(cachedWorkingApiUrl);
+    }
+    DEFAULT_REMOTE_APIS.forEach(u => {
+      if (out.indexOf(u) === -1) out.push(u);
+    });
+    if (window.location.protocol !== 'file:') {
+      const loc = new URL('api.php', window.location.href).toString();
+      if (out.indexOf(loc) === -1) out.push(loc);
+    }
+    return out;
+  }
+
+  function resolvePaywakApiUrl() {
+    if (cachedWorkingApiUrl) return cachedWorkingApiUrl;
+    const list = getApiCandidateList();
+    return list[0] || 'https://bernard.sylvain.pages-perso.free.fr/jeux/paywak/api.php';
+  }
+
+  async function fetchAcrossApiCandidates(buildInitFn) {
+    const candidates = getApiCandidateList();
+    let lastErr = null;
+    for (let i = 0; i < candidates.length; i++) {
+      const base = candidates[i];
+      try {
+        const { url, init } = buildInitFn(base);
+        const res = await fetch(url, Object.assign({ mode: 'cors' }, init || {}));
+        const raw = await res.text();
+        const tr = (raw || '').trim();
+        if (res.ok && tr && tr.charAt(0) === '{') {
+          const parsed = JSON.parse(tr);
+          if (parsed && typeof parsed.ok === 'boolean') {
+            cachedWorkingApiUrl = base;
+            return { okHttp: true, url: base, status: res.status, raw: tr, parsed };
+          }
+        }
+        lastErr = new Error(`HTTP ${res.status} sur ${base}`);
+      } catch (e) {
+        lastErr = e;
+      }
+    }
+    throw (lastErr || new Error('Aucun endpoint api.php joignable'));
+  }
+
+  async function runApiCheck() {
+    const bar = $('apiDiagBar');
+    const msgEl = $('apiDiagMsg');
+    if (!bar || !msgEl) return;
+    bar.hidden = false;
+    msgEl.className = 'api-diag-status';
+    msgEl.textContent = '⏳ Test de liaison distante vers api.php sur Free.fr…';
+    try {
+      const hit = await fetchAcrossApiCandidates(base => ({
+        url: base + '?action=state&_=' + Date.now(),
+        init: { cache: 'no-store' }
+      }));
+      const parsed = hit.parsed;
+      if (parsed && parsed.ok) {
+        const nbP = Array.isArray(parsed.players) ? parsed.players.length : 0;
+        const rows = Array.isArray(parsed.map) ? parsed.map.length : 0;
+        msgEl.className = 'api-diag-status ok';
+        msgEl.textContent = `✅ Connecté à ${hit.url} (HTTP ${hit.status}, carte ${rows}x${rows}, ${nbP} agent(s), coffre : ${parsed.vault_dir || '/_paywak_saves/'})`;
+      } else {
+        msgEl.className = 'api-diag-status err';
+        msgEl.textContent = `❌ Réponse d'erreur depuis ${hit.url} : ${(parsed && parsed.error) || 'inconnue'}`;
+      }
+    } catch (err) {
+      msgEl.className = 'api-diag-status err';
+      const isHttpsPage = window.location.protocol === 'https:';
+      msgEl.textContent = isHttpsPage
+        ? '⚠️ Liaison bloquée (CORS ou Mixed Content HTTPS → HTTP) : déployez maj-cors-api-free-v106.zip sur Free.fr et vérifiez votre URL HTTPS pages-perso.free.fr (ou cliquez sur « 🔗 Configurer URL API »).'
+        : `❌ Impossible de joindre api.php sur Free.fr (${(err && err.message) || 'réseau'}) — déployez d'abord maj-cors-api-free-v106.zip sur Free.fr.`;
+    }
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  /* Simulateur hors-ligne automatique si ouvert directement en file:// sur PC */
+  function maybeShowDidYouKnow(myTxArr) {
+    if (!Array.isArray(myTxArr) || !myTxArr.length) return;
+    let seen = {};
+    try { seen = JSON.parse(localStorage.getItem(STORAGE_DYK) || '{}') || {}; } catch (e) { seen = {}; }
+    for (let i = 0; i < myTxArr.length; i++) {
+      const st = myTxArr[i].status;
+      if (DYK_DEFS[st] && !seen[st]) {
+        seen[st] = 1;
+        try { localStorage.setItem(STORAGE_DYK, JSON.stringify(seen)); } catch (e) {}
+        const box = $('dykBox');
+        const cnt = $('dykContent');
+        if (box && cnt) {
+          cnt.innerHTML = `<strong>${DYK_DEFS[st].title}</strong><br>${DYK_DEFS[st].lines}`;
+          box.hidden = false;
+        }
+        break;
+      }
+    }
+  }
+
+  function fmtCountdown(secLeft) {
+    const s = Math.max(0, Math.floor(secLeft));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    if (m >= 60) {
+      const h = Math.floor(m / 60);
+      const rm = m % 60;
+      return `${h}h${String(rm).padStart(2, '0')}m`;
+    }
+    return `${m}m${String(r).padStart(2, '0')}s`;
+  }
+
+  function localOfflineCall(params) {
+    const KEY = 'pw_offline_demo_world_v72';
+    let st = null;
+    try { st = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { st = null; }
+    if (st && (!Array.isArray(st.map) || st.map.length !== 20 || !Array.isArray(st.players) || !st.prices)) {
+      st = null;
+    }
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (!st) {
+      const baseMap = [
+        [0,0,0,0,4,0,0,0,1,1,0,0,0,4,0,0,0,0,0,0],
+        [0,2,0,0,0,0,2,0,1,1,0,2,0,0,0,0,2,0,2,0],
+        [0,0,0,5,0,0,0,0,1,1,0,0,0,0,5,0,0,0,0,0],
+        [0,0,0,6,0,4,0,0,1,1,0,0,4,0,0,0,6,0,0,0],
+        [4,0,2,0,0,0,0,3,1,1,3,0,0,0,0,2,0,0,4,0],
+        [0,0,0,0,5,0,0,3,1,1,3,0,0,5,0,0,0,0,0,0],
+        [0,0,2,0,0,0,0,0,1,1,0,0,0,0,0,0,2,0,0,0],
+        [0,0,0,0,0,0,2,0,1,1,0,2,0,0,0,4,0,0,0,0],
+        [1,1,1,1,1,7,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+        [1,1,1,1,1,1,1,1,1,8,1,1,1,1,7,1,1,1,1,1],
+        [0,0,0,4,0,0,0,0,1,1,0,0,0,0,2,0,0,0,0,0],
+        [0,2,0,0,0,0,2,0,1,1,0,0,3,3,0,0,0,2,0,0],
+        [0,0,0,0,5,0,0,0,1,1,0,0,3,3,0,0,5,0,0,4],
+        [4,0,0,2,0,0,0,4,1,1,0,2,0,0,0,0,0,0,2,0],
+        [0,0,0,0,0,5,0,0,1,1,0,0,0,0,5,0,0,0,0,0],
+        [0,2,0,0,4,0,0,0,1,1,0,0,4,0,0,0,2,0,0,0],
+        [0,0,0,6,0,0,2,0,1,1,0,2,0,0,0,0,6,0,0,0],
+        [0,0,5,0,0,0,0,0,1,1,0,0,0,5,0,0,4,0,2,0],
+        [0,2,0,0,0,2,0,0,1,1,0,0,2,0,0,2,0,0,0,0],
+        [0,0,0,4,0,0,0,0,1,1,4,0,0,0,0,0,0,4,0,0]
+      ];
+      st = {
+        ok: true,
+        version: 72,
+        map_version: 2,
+        now: nowSec,
+        my_id: 'local_me',
+        map: baseMap,
+        ground: { '4,2': 'lame_idem', '7,6': 'cafe', '9,10': 'grenade_504', '5,4': 'casque_dfp' },
+        prices: { rollback:8, failover_502:14, csv:16, chargeback:16, cafe:18, bottes_mc:20, elixir_lettrage:22, casque_dfp:22, gants_hf:24, lame_idem:24, grenade_504:24, arc_retry:25, arc_webhook:26, scoring:28, tds2:28, cb_double:32, waf_ko:34 },
+        tx: {},
+        event: { id: '', until: 0, next_at: nowSec + 2400, closed_tile: '' },
+        catalog: {
+          tpe98: { name:'TPE en fonte de 1998', slot:'weapon', atk:3, def:0, rng:1, fx_power:0, ico:'📟', desc:'+3 ATQ mêlée' },
+          scoring: { name:'Règle de Scoring Trop Sévère', slot:'weapon', atk:5, def:0, rng:1, fx_power:0, ico:'🚨', desc:'+5 ATQ mêlée' },
+          arc_webhook: { name:'Arc Long à Webhooks HTTP', slot:'weapon', atk:4, def:0, rng:3, fx_power:0, ico:'🏹', desc:'+4 ATQ · Arc (3 c.)' },
+          pistolet_cb: { name:'Pistolet à Rafale de Tickets CB', slot:'weapon', atk:3, def:0, rng:2, fx_power:0, ico:'🔫', desc:'+3 ATQ · Pistolet (2 c.)' },
+          cb_double: { name:'Double-Capture CB à l\'aveugle', slot:'weapon', atk:6, def:0, rng:1, fx_power:0, ico:'💳', desc:'+6 ATQ (pré-auth)' },
+          lame_idem: { name:'Lame d\'Idempotence', slot:'weapon', atk:3, def:0, rng:1, fx_power:3, ico:'🗡️', desc:'+3 ATQ · Anti double-capture' },
+          arc_retry: { name:'Arc des Retries', slot:'weapon', atk:3, def:0, rng:3, fx_power:0, ico:'🏹', desc:'+3 ATQ (3 c.) · Retry d20≥12' },
+          tds2: { name:'Plastron 3-D Secure v2', slot:'armor', body:'torso', atk:0, def:4, rng:0, fx_power:0, ico:'🦺', desc:'[Torse] +4 DEF' },
+          waf_ko: { name:'Cuirasse WAF « Bloquer tout »', slot:'armor', body:'torso', atk:0, def:5, rng:0, fx_power:0, ico:'🛡️', desc:'[Torse] +5 DEF (+1 PA assaut)' },
+          casque_hsm: { name:'Casque HSM Blindé', slot:'armor', body:'head', atk:1, def:2, rng:0, fx_power:0, ico:'🪖', desc:'[Tête] +2 DEF, +1 ATQ' },
+          casque_dfp: { name:'Casque Device Fingerprint', slot:'armor', body:'head', atk:0, def:2, rng:0, fx_power:4, ico:'🕵️', desc:'[Tête] +2 DEF · −20 Sentinel' },
+          gants_pci: { name:'Gants Nitriles PCI-DSS', slot:'armor', body:'hands', atk:1, def:2, rng:0, fx_power:0, ico:'🥊', desc:'[Mains] +2 DEF, +1 ATQ' },
+          gants_hf: { name:'Gants Hosted Fields', slot:'armor', body:'hands', atk:0, def:2, rng:0, fx_power:4, ico:'🧤', desc:'[Mains] +2 DEF · −1 PA tx' },
+          bottes_504: { name:'Bottes Failover Anti-Timeout', slot:'armor', body:'feet', atk:0, def:2, rng:0, fx_power:0, ico:'🥾', desc:'[Pieds] +2 DEF' },
+          bottes_mc: { name:'Bottes Multi-Canal', slot:'armor', body:'feet', atk:0, def:1, rng:0, fx_power:3, ico:'🥾', desc:'[Pieds] +1 DEF · Legacy 1 PA' },
+          rollback: { name:'Fiole Rollback d\'urgence', slot:'consum', hp:14, pa:0, fx_power:0, ico:'🧪', desc:'+14 SLA' },
+          csv: { name:'Élixir CSV Réconciliation au centime', slot:'consum', hp:25, pa:0, fx_power:0, ico:'⚗️', desc:'+25 SLA' },
+          failover_502: { name:'Potion Bascule Failover HTTP 502', slot:'consum', hp:18, pa:3, fx_power:0, ico:'🩺', desc:'+18 SLA & +3 PA' },
+          elixir_lettrage: { name:'Élixir de Lettrage', slot:'consum', hp:12, pa:0, fx_power:5, ico:'🧾', desc:'+12 SLA · Payout sans d20' },
+          cafe: { name:'Gobelet café machine Open-Space', slot:'consum', hp:0, pa:5, fx_power:0, ico:'☕', desc:'+5 PA' },
+          chargeback: { name:'Grenade de Chargeback Massif', slot:'throw', dmg:13, rng:3, fx_power:0, ico:'💣', desc:'13 dégâts − DEF/3 (3 c.)' },
+          grenade_504: { name:'Grenade à Fragmentation Timeout 504', slot:'throw', dmg:16, rng:3, fx_power:0, ico:'🧨', desc:'16 dégâts − DEF/3 (3 c.)' }
+        },
+        players: [
+          { id:'bot_jm', name:'Jean-Michel-Astreinte', is_bot:true, camp:'run', ico:'🛠️', x:2, y:2, hp:40, max_hp:40, lvl:1, xp:10, trust:5, kills:0, deaths:0, weapon:'tpe98', arm_torso:'tds2', armor:'tds2', atk:7, def:5, rng:1, motto:'Qui a mergé sur master à 17h55 ?!' },
+          { id:'bot_cb', name:'Bot-Carding-3000', is_bot:true, camp:'chargeback', ico:'🤖', x:11, y:11, hp:40, max_hp:40, lvl:1, xp:10, trust:5, kills:0, deaths:0, weapon:'pistolet_cb', arm_torso:'', armor:'', atk:7, def:1, rng:2, motto:'Test 1,00 €… refusé.' },
+          { id:'bot_kevin', name:'Kévin-Dropshipping', is_bot:true, camp:'marchand', ico:'🛒', x:10, y:2, hp:40, max_hp:40, lvl:1, xp:10, trust:5, kills:0, deaths:0, weapon:'pistolet_cb', arm_torso:'', armor:'', atk:7, def:1, rng:2, motto:'Désactivez le 3DS !' },
+          { id:'bot_celine', name:'Céline-Réconciliation', is_bot:true, camp:'run', ico:'📊', x:3, y:10, hp:40, max_hp:40, lvl:1, xp:10, trust:5, kills:0, deaths:0, weapon:'arc_webhook', arm_torso:'tds2', armor:'tds2', atk:8, def:5, rng:3, motto:'Il manque 0,02 € sur le lot du mardi !' }
+        ],
+        logs: [{ time:'Mode local', ts:nowSec, type:'sys', text:'Aperçu hors-ligne v72 « Transaction Quest » actif (déployez sur un serveur PHP pour le multijoueur partagé).' }]
+      };
+    }
+    st.now = nowSec;
+    st.tx = st.tx || {};
+    delete st.flash;
+
+    if (params.action === 'register_or_login') {
+      let me = st.players.find(p => p.id === 'local_me');
+      if (!me) {
+        me = { id:'local_me', name:params.name||'Agent-Test', is_bot:false, camp:params.camp||'run', ico:params.ico||'🛠️', x:3, y:3, hp:40, max_hp:40, pa:20, max_pa:24, next_pa_in:900, lvl:1, xp:0, gold:25, trust:5, lettrage_buff:false, kills:0, deaths:0, weapon:'pistolet_cb', arm_head:'', arm_torso:'tds2', arm_hands:'', arm_feet:'', armor:'tds2', bag:['rollback','grenade_504'], atk:7, def:5, rng:2, motto:params.motto||'Pas de MEP le vendredi !' };
+        st.players.push(me);
+      } else {
+        if (params.name) me.name = params.name;
+        if (params.camp) me.camp = params.camp;
+        if (params.ico) me.ico = params.ico;
+        if (params.motto) me.motto = params.motto;
+        if (params.sil_style) me.sil_style = params.sil_style;
+      }
+      cred = { pid:'local_me', pin:params.pin||'4242', name:me.name };
+      localStorage.setItem(STORAGE_CRED, JSON.stringify(cred));
+      st.flash = 'Agent local prêt (posé près de la Boutique en (4,4)) !';
+    } else {
+      const me = st.players.find(p => p.id === cred.pid);
+      if (me) {
+        const tileHere = st.map[me.y][me.x];
+        if (params.action === 'set_silhouette') {
+          me.sil_style = params.sil_style || 'aventurier';
+          st.flash = 'Silhouette mise à jour !';
+        } else if (params.action === 'roll_d20') {
+          const d20 = Math.floor(Math.random() * 20) + 1;
+          const mod = params.roll_mode === 'defense' ? (me.def || 1) : (params.roll_mode === 'initiative' ? (me.lvl || 1) : Math.floor((me.atk || 7) / 2));
+          const tot = d20 + mod;
+          me.combat_history = me.combat_history || [];
+          me.combat_history.unshift({ kind: 'dice', time: new Date().toTimeString().slice(0, 8), title: `🎲 d20 = ${d20} (Total ${tot})`, detail: `Jet ${params.roll_mode || 'attaque'} · +${mod}` });
+          st.flash = `🎲 Jet de dé d20 : ${d20} + ${mod} = ${tot}`;
+        } else if (params.action === 'move') {
+          const nx = me.x + (+params.dx), ny = me.y + (+params.dy);
+          if (nx >= 0 && nx < 20 && ny >= 0 && ny < 20 && ![3,5].includes(st.map[ny][nx])) {
+            const cost = (st.map[ny][nx] === 2 && me.arm_feet !== 'bottes_mc') ? 2 : 1;
+            if (me.pa >= cost) { me.x = nx; me.y = ny; me.pa -= cost; st.flash = `Routage vers (${nx+1},${ny+1}) (−${cost} PA).`; }
+          }
+        } else if (params.action === 'tx_create') {
+          if (tileHere !== 6) throw new Error('Allez sur une 🛒 Boutique (ex: 4,4) pour créer une commande !');
+          const openCnt = Object.values(st.tx).filter(t => t.owner === me.id && !['paid_out','expired','refunded','blocked'].includes(t.status)).length;
+          if (openCnt >= 3) throw new Error('Maximum 3 transactions ouvertes simultanément.');
+          const cost = (me.trust >= 8 || me.arm_hands === 'gants_hf') ? 0 : 1;
+          if (me.pa < cost) throw new Error('Pas assez de PA.');
+          me.pa -= cost;
+          const merchants = ['Boutique Pixel', 'Marchand Nova', 'Atelier Néon', 'Comptoir Boréal'];
+          const amount = 10 + Math.floor(Math.random() * 51);
+          let risk = 12 + (amount > 40 ? 20 : 0) + (me.camp === 'marchand' ? 10 : 0) - (me.arm_head === 'casque_dfp' ? 20 : 0);
+          risk = Math.max(0, Math.min(100, risk));
+          const id = 'TX-' + Math.floor(100 + Math.random() * 899);
+          const initSt = risk >= 55 ? 'challenge' : (risk >= 30 ? 'challenge' : 'created');
+          st.tx[id] = { id, owner: me.id, merchant: merchants[Math.floor(Math.random()*merchants.length)], amount, status: initSt, risk, d20_need: risk >= 55 ? 10 : (risk >= 30 ? 6 : 0), three_ds: risk >= 55, created: nowSec, auth_at: 0, expires_at: 0, partial: false, history: [] };
+          st.logs.unshift({ time: 'Local', ts: nowSec, type: 'tx_create', text: `💳 ${me.name} crée ${id} (${amount} Tok., Sentinel ${risk}) → ${initSt}` });
+          st.flash = `${id} créée (${amount} Tok., Sentinel ${risk}) !`;
+        } else if (params.action === 'tx_challenge') {
+          const tx = st.tx[params.tx_id];
+          if (tx && tx.status === 'challenge' && me.pa >= 1) {
+            me.pa -= 1;
+            const d20 = 1 + Math.floor(Math.random() * 20);
+            const need = tx.three_ds ? 10 : 6;
+            tx.status = d20 >= need ? 'created' : 'blocked';
+            st.flash = d20 >= need ? `🔐 Challenge réussi (d20=${d20}) : prête pour autorisation !` : `❌ Challenge raté (d20=${d20} < ${need}) : abandon !`;
+          }
+        } else if (params.action === 'tx_auth') {
+          const tx = st.tx[params.tx_id];
+          const cost = tileHere === 7 ? 1 : 2;
+          if (tx && tx.status === 'created' && me.pa >= cost) {
+            me.pa -= cost;
+            tx.status = 'authorized';
+            tx.auth_at = nowSec;
+            tx.expires_at = nowSec + 7200;
+            st.flash = `✅ ${tx.id} autorisée (−${cost} PA) : capturez sous 2 h !`;
+          }
+        } else if (params.action === 'tx_capture') {
+          const tx = st.tx[params.tx_id];
+          const cost = me.arm_hands === 'gants_hf' ? 0 : 1;
+          if (tx && tx.status === 'authorized' && me.pa >= cost) {
+            me.pa -= cost;
+            if (+params.partial === 1) { tx.partial = true; tx.amount = Math.max(1, Math.round(tx.amount * 0.6)); }
+            tx.status = 'captured';
+            st.flash = `💰 ${tx.id} capturée (${tx.amount} Tok.) : allez au Coffre Settlement en (10,10) !`;
+          }
+        } else if (params.action === 'tx_collect') {
+          const tx = st.tx[params.tx_id];
+          if (tileHere !== 8) throw new Error('Allez sur le 🏛️ Coffre Settlement en (10,10) !');
+          if (tx && tx.status === 'captured' && me.pa >= 1) {
+            me.pa -= 1;
+            tx.status = 'collected';
+            st.flash = `🏛️ ${tx.id} collectée : lancez le Payout !`;
+          }
+        } else if (params.action === 'tx_payout') {
+          const tx = st.tx[params.tx_id];
+          if (tileHere !== 8) throw new Error('Restez sur le 🏛️ Coffre Settlement en (10,10) !');
+          if (tx && tx.status === 'collected' && me.pa >= 2) {
+            me.pa -= 2;
+            const d20 = me.lettrage_buff ? 20 : (1 + Math.floor(Math.random() * 20));
+            me.lettrage_buff = false;
+            if (d20 >= 8) {
+              tx.status = 'paid_out';
+              me.gold = (me.gold || 0) + tx.amount;
+              me.xp = (me.xp || 0) + 15;
+              st.flash = `🎉 Payout réussi (d20=${d20}) : +${tx.amount} Tokens et +15 XP !`;
+            } else {
+              st.flash = `📊 Réconciliation ratée (d20=${d20} < 8) : « Écart de 0,02 €, personne ne sort ! »`;
+            }
+          }
+        } else if (params.action === 'tx_refund') {
+          const tx = st.tx[params.tx_id];
+          if (tx && ['captured','collected'].includes(tx.status) && me.pa >= 1) {
+            me.pa -= 1;
+            const fee = Math.max(1, Math.round(tx.amount * 0.2));
+            me.gold = Math.max(0, (me.gold || 0) - fee);
+            me.trust = Math.min(10, (me.trust ?? 5) + 1);
+            tx.status = 'refunded';
+            st.flash = `↩️ ${tx.id} remboursée (−${fee} Tok., +1 Confiance) !`;
+          }
+        } else if (params.action === 'drop_item') {
+          const idx = +params.idx;
+          if (Array.isArray(me.bag) && me.bag[idx]) {
+            const itId = me.bag[idx];
+            const it = st.catalog[itId] || { name: itId };
+            if (params.mode === 'ground') {
+              const gk = me.x + ',' + me.y;
+              if (st.ground[gk]) throw new Error('Case déjà occupée au sol !');
+              me.bag.splice(idx, 1);
+              st.ground[gk] = itId;
+              st.flash = `📤 « ${it.name} » déposé au sol (0 PA).`;
+            } else {
+              const rar = itemRarity(it).key;
+              const gain = rar === 'mythique' ? 10 : (rar === 'epique' ? 7 : (rar === 'rare' ? 5 : 3));
+              me.bag.splice(idx, 1);
+              me.gold = (me.gold || 0) + gain;
+              st.flash = `♻️ « ${it.name} » recyclé : +${gain} Tokens (0 PA) !`;
+            }
+          }
+        } else if (params.action === 'buy_shop') {
+          const pr = st.prices[params.item_id];
+          if (pr && me.gold >= pr && (me.bag || []).length < 6) {
+            me.gold -= pr;
+            me.bag.push(params.item_id);
+            st.flash = `Acheté : ${st.catalog[params.item_id].name} !`;
+          }
+        }
+      }
+    }
+    localStorage.setItem(KEY, JSON.stringify(st));
+    return Promise.resolve(st);
+  }
+
+  async function callApi(params) {
+    const body = new URLSearchParams();
+    if (cred.pid) body.set('pid', cred.pid);
+    if (cred.pin) body.set('pin', cred.pin);
+    Object.entries(params || {}).forEach(([k, v]) => body.set(k, String(v)));
+    if (adminKeyHex) {
+      body.set('adm_pa', '1');
+      body.set('adm_token', sha256Hex('pw-standalone-token-v1:' + adminKeyHex));
+    }
+    let hit = null;
+    try {
+      hit = await fetchAcrossApiCandidates(base => ({
+        url: base + '?_=' + Date.now(),
+        init: {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+          body: body.toString(),
+          cache: 'no-store'
+        }
+      }));
+    } catch (netErr) {
+      const fbData = await localOfflineCall(params);
+      fbData.flash = window.location.protocol === 'https:'
+        ? '⚠️ API Free.fr non jointe en HTTPS (déployez maj-cors-api-free-v106.zip sur Free.fr ou vérifiez pages-perso.free.fr) — mode démo local actif.'
+        : '⚠️ API Free.fr non joignable — mode démo local actif.';
+      return fbData;
+    }
+    const data = hit.parsed;
+    if (!data || !data.ok) {
+      throw new Error((data && data.error) || 'Action refusée.');
+    }
+    return data;
+  }
+
+  function getMe() {
+    if (!W || !cred.pid) return null;
+    return (W.players || []).find(p => p.id === cred.pid) || null;
+  }
+
+  function guildLabel(c) {
+    return c === 'run' ? '🛡️ Run' : (c === 'chargeback' ? '🏴‍☠️ Chargeback' : '💼 Marchand');
+  }
+
+  function renderAll() {
+    if (!W) return;
+    if (W.adm_auth_hash) currentAdminAuthHash = W.adm_auth_hash;
+    const me = getMe();
+    $('authBox').hidden = !!me;
+    $('heroBox').hidden = !me;
+    $('shopBox').hidden = !me;
+
+    const cStats = { run: { n:0, k:0 }, chargeback: { n:0, k:0 }, marchand: { n:0, k:0 } };
+    (W.players || []).forEach(p => {
+      if (cStats[p.camp]) { cStats[p.camp].n++; cStats[p.camp].k += (p.kills || 0); }
+    });
+    $('guildScores').innerHTML =
+      `<span class="guild-pill run">🛡️ Gardiens du Run : ${cStats.run.n} (${cStats.run.k} KO)</span>` +
+      `<span class="guild-pill chargeback">🏴‍☠️ Chargeback : ${cStats.chargeback.n} (${cStats.chargeback.k} KO)</span>` +
+      `<span class="guild-pill marchand">💼 Marchands : ${cStats.marchand.n} (${cStats.marchand.k} KO)</span>`;
+
+    const ev = W.event || {};
+    const nowRef = W.now || Math.floor(Date.now() / 1000);
+    if ($('weatherBanner') && $('weatherBannerText')) {
+      if (ev.id) {
+        $('weatherBanner').className = 'weather-banner active';
+        $('weatherBannerText').innerHTML = `<strong>${esc(ev.ico || '🌩️')} Météo Prod — ${esc(ev.title || ev.id)} :</strong> ${esc(ev.desc || '')}`;
+        $('weatherBannerTimer').textContent = ev.until ? `⏳ Fin dans ~${Math.max(1, Math.ceil((ev.until - nowRef) / 60))} min` : '';
+      } else {
+        $('weatherBanner').className = 'weather-banner';
+        $('weatherBannerText').innerHTML = `🌤️ <strong>Météo de Prod :</strong> Cluster calme — routes acquéreurs ouvertes &amp; SLA nominal`;
+        $('weatherBannerTimer').textContent = ev.next_at ? `Prochain bulletin ~${Math.max(1, Math.ceil((ev.next_at - nowRef) / 60))} min` : '';
+      }
+    }
+
+    const byPos = {};
+    (W.players || []).forEach(p => { if (p.hp > 0) byPos[p.x + ',' + p.y] = p; });
+    const gridEl = $('pwGrid');
+    gridEl.innerHTML = '';
+
+    for (let y = 0; y < 20; y++) {
+      for (let x = 0; x < 20; x++) {
+        const _mRow = Array.isArray(W.map) ? W.map[y] : null;
+        const t = Array.isArray(_mRow) ? _mRow[x] : 0;
+        const cell = document.createElement('div');
+        let cls = 'tile t-' + t;
+        if (me) {
+          const dist = Math.max(Math.abs(x - me.x), Math.abs(y - me.y));
+          if (x === me.x && y === me.y) cls += ' is-me';
+          else if (dist === 1 && t !== 3 && t !== 5 && !byPos[x + ',' + y]) cls += ' can-move';
+          else if (byPos[x + ',' + y] && dist <= (me.rng || 1)) cls += ' in-range';
+        }
+        cell.className = cls;
+
+        const isClosedRoute = (t === 7 && ev.id === 'no_route' && ev.closed_tile === (x + ',' + y));
+        if (isClosedRoute) cell.className += ' route-closed';
+        const deco = t === 2 ? '🌿' : (t === 3 ? '⏳' : (t === 4 ? '🛍️' : (t === 5 ? '🧱' : (t === 6 ? '🛒' : (t === 7 ? (isClosedRoute ? '🚧' : '🏦') : (t === 8 ? '🏛️' : ''))))));
+        const _fHash = ((x * 11 + y * 17 + (t * 5)) % 13);
+        const _fGlyph = (t === 0 && _fHash < 3)
+          ? (_fHash === 0 ? '🌱' : (_fHash === 1 ? '🛖' : '〰️'))
+          : ((t === 1 && (x === 9 || y === 8 || y === 9) && _fHash % 3 === 0) ? '⚡' : '');
+        if (_fGlyph) {
+          const fSp = document.createElement('span');
+          fSp.className = 'tile-fioriture';
+          fSp.textContent = _fGlyph;
+          cell.appendChild(fSp);
+        }
+        if (deco) {
+          const sp = document.createElement('span');
+          sp.className = 'tile-deco';
+          sp.textContent = deco;
+          cell.appendChild(sp);
+        }
+
+        const gItem = W.ground && W.ground[x + ',' + y];
+        if (gItem && W.catalog[gItem]) {
+          const _catObj = W.catalog[gItem];
+          const _isAtk = (_catObj.slot === 'weapon' || _catObj.slot === 'throw');
+          const _isDef = (_catObj.slot === 'armor');
+          const _roleTag = _isAtk ? '⚔️' : (_isDef ? '🛡️' : '💚');
+          const gi = document.createElement('span');
+          gi.className = 'ground-ico g-role-' + (_isAtk ? 'atk' : (_isDef ? 'def' : 'heal'));
+          gi.textContent = _roleTag + _catObj.ico;
+          gi.title = '[' + (_isAtk ? 'ATTAQUE' : (_isDef ? 'DÉFENSE' : 'SOIN / AUTRE')) + '] ' + _catObj.name + ' — ' + (_catObj.desc || '');
+          cell.appendChild(gi);
+        }
+
+        const pl = byPos[x + ',' + y];
+        if (adminKeyHex && pl && pl.id === adminSelectedPid) cell.className += ' admin-sel';
+        if (pl) {
+          const tok = document.createElement('div');
+          tok.className = 'agent-tok camp-' + pl.camp;
+          tok.title = `${pl.name} (Grade N${pl.lvl}) — SLA ${pl.hp}/${pl.max_hp}`;
+          tok.innerHTML = `<div class="hp-mini"><i style="width:${Math.round(pl.hp / pl.max_hp * 100)}%"></i></div>${esc(pl.ico)}`;
+          cell.appendChild(tok);
+        }
+
+        const _tileTitles = [
+          'Tunnel Frictionless (1 PA)',
+          'Bus API Haute Dispo (1 PA)',
+          '🌿 Jungle Legacy PHP 4 (2 PA · +1 Esquive)',
+          '⏳ Puits Timeout 504 (Infranchissable)',
+          '🛍️ Oasis Black Friday (1 PA · Bonus Fouille)',
+          '🧱 Muraille PCI-DSS Niv.1 (Infranchissable)',
+          '🛒 Boutique Marchande (1 PA · Créer commande)',
+          isClosedRoute ? '🚧 Route Acquéreur COUPÉE (No Route)' : '🏦 Route Acquéreur (1 PA · Autorisation à 1 PA)',
+          '🏛️ Coffre Settlement (1 PA · Collecte/Payout · Zone sûre)'
+        ];
+        const _tileDescs = [
+          'Couloir standard fluide (1 PA le déplacement).',
+          'Axe rapide central reliant les Routes Acquéreur et le Coffre Settlement (1 PA).',
+          'Vieux code non documenté : coûte 2 PA (1 PA avec Bottes Multi-Canal) mais donne +1 Esquive contre les attaques.',
+          'Trou noir réseau : impossible de marcher dessus (les tirs à distance passent au-dessus).',
+          'Pic promotionnel : fouiller /var/log ici ajoute +6 Tokens supplémentaires en cas de gain !',
+          'Pare-feu matériel : bloque le déplacement des agents et des bots.',
+          'Entrez sur cette case pour créer une transaction-mission (jusqu\'à 3 ouvertes simultanément).',
+          isClosedRoute ? 'Lien interbancaire temporairement coupé par la météo de prod !' : 'Autorisez vos transactions ici pour seulement 1 PA au lieu de 2 PA.',
+          'Zone pacifiée (aucun combat) : venez ici pour Collecter (1 PA) puis lancer le Payout (2 PA, d20 ≥ 8).'
+        ];
+        let _tipTitle = `(${x + 1},${y + 1}) ${_tileTitles[t] || 'Cluster'}`;
+        let _tipBody = _tileDescs[t] || '';
+        if (pl) {
+          _tipTitle = `${pl.ico} ${pl.name} · Grade N${pl.lvl} (${x + 1},${y + 1})`;
+          _tipBody = `Guilde : ${guildLabel(pl.camp)} · SLA ${pl.hp}/${pl.max_hp} · Confiance ${pl.trust ?? 5}/10` + (pl.motto ? ` — « ${pl.motto} »` : '');
+        } else if (gItem && W.catalog[gItem]) {
+          const _co = W.catalog[gItem];
+          _tipBody += ` · Au sol : ${_co.ico} ${_co.name} (${_co.desc || ''})`;
+        }
+        cell.setAttribute('data-tip-title', _tipTitle);
+        cell.setAttribute('data-tip-body', _tipBody);
+        cell.addEventListener('click', () => onTileClick(x, y, t, pl, gItem));
+        gridEl.appendChild(cell);
+      }
+    }
+
+    if (me) {
+      $('meHeaderName').textContent = `${me.ico} ${me.name}`;
+      $('mePa').textContent = `${me.pa} / ${me.max_pa || 24}`;
+      $('meHp').textContent = `${me.hp} / ${me.max_hp}`;
+      $('meLvl').textContent = `N${me.lvl} (${me.xp} XP)`;
+      $('meAtk').textContent = `${me.atk} (${me.rng} c.)`;
+      $('meDef').textContent = `${me.def}`;
+      $('meGold').textContent = `${me.gold || 0} Tok.`;
+      $('nextPaHint').textContent = (me.pa >= (me.max_pa || 24))
+        ? '⚡ Quota de PA au maximum — c\'est le moment de nettoyer la Prod !'
+        : `⏳ Prochain +1 PA dans ~${Math.max(1, Math.ceil((me.next_pa_in || 60) / 60))} min`;
+
+      const hereItem = W.ground && W.ground[me.x + ',' + me.y];
+      $('btnPickup').disabled = !hereItem || me.pa < 1;
+      $('btnPickup').textContent = hereItem && W.catalog[hereItem]
+        ? `📦 Ramasser ${W.catalog[hereItem].ico} (1 PA)`
+        : '📦 Aucun artefact ici';
+      $('btnDig').disabled = me.pa < 2;
+
+      const trustVal = (me.trust !== undefined && me.trust !== null) ? Number(me.trust) : 5;
+      if ($('meTrustVal')) $('meTrustVal').textContent = `${trustVal}/10`;
+      if ($('meTrustBar')) $('meTrustBar').style.width = `${Math.min(100, Math.max(0, trustVal * 10))}%`;
+      if ($('meTrustHint')) {
+        $('meTrustHint').textContent = trustVal >= 8 ? '🌟 Commande 0 PA' : (trustVal <= 2 ? '⚠️ Sentinel +15' : 'Nominal');
+      }
+      if ($('meBuffStrip')) {
+        $('meBuffStrip').style.display = me.lettrage_buff ? 'block' : 'none';
+      }
+
+      const wObj = me.weapon && W.catalog[me.weapon];
+      const hObj = me.arm_head && W.catalog[me.arm_head];
+      const tObj = (me.arm_torso && W.catalog[me.arm_torso]) || (me.armor && W.catalog[me.armor]);
+      const gObj = me.arm_hands && W.catalog[me.arm_hands];
+      const fObj = me.arm_feet && W.catalog[me.arm_feet];
+      const sObj = me.heal_slot && W.catalog[me.heal_slot];
+      $('meWeapon').textContent = wObj ? `${wObj.ico} ${wObj.name} · ${wObj.desc}` : 'Ticket Jira passif-agressif';
+      if ($('slotHead'))  $('slotHead').textContent  = hObj ? `${hObj.ico} ${hObj.name} (+${hObj.def} DEF)` : 'Aucune coiffe';
+      if ($('slotTorso')) $('slotTorso').textContent = tObj ? `${tObj.ico} ${tObj.name} (+${tObj.def} DEF)` : 'Aucun plastron';
+      if ($('slotHands')) $('slotHands').textContent = gObj ? `${gObj.ico} ${gObj.name} (+${gObj.def} DEF)` : 'Mains nues';
+      if ($('slotFeet'))  $('slotFeet').textContent  = fObj ? `${fObj.ico} ${fObj.name} (+${fObj.def} DEF)` : 'Pieds nus';
+      const curSil = me.sil_style || 'aventurier';
+      if ($('dndSilSelect') && $('dndSilSelect').value !== curSil) $('dndSilSelect').value = curSil;
+      renderCharacterSvg(curSil, { head: !!hObj, torso: !!tObj, hands: !!gObj, feet: !!fObj }, wObj ? wObj.ico : '⚔️');
+      refreshBodyZoneInspector(me);
+      if ($('meHealSlot')) $('meHealSlot').textContent = sObj ? `${sObj.ico} ${sObj.name} · ${sObj.desc}` : 'Aucune fiole de soin';
+
+      const chList = Array.isArray(me.combat_history) ? me.combat_history : [];
+      if ($('combatHistoryBox')) {
+        $('combatHistoryBox').innerHTML = chList.length ? chList.map(c =>
+          `<div class="ch-row ${esc(c.kind || '')}"><strong>[${esc(c.time || '')}] ${esc(c.title || '')}</strong><br><span>${esc(c.detail || '')}</span></div>`
+        ).join('') : '<div class="ch-row">Aucun assaut ni jet de dé enregistré pour le moment.</div>';
+      }
+      const lastDice = chList.find(c => c.kind === 'dice');
+      if (lastDice && $('d20LastTxt')) {
+        $('d20LastTxt').textContent = lastDice.title + ' · ' + lastDice.detail;
+        const mNum = String(lastDice.title || '').match(/d20\s*=\s*(\d+)/i);
+        if (mNum && $('d20LastNum')) $('d20LastNum').textContent = mNum[1];
+      }
+
+
+      const bag = Array.isArray(me.bag) ? me.bag : [];
+      const tileHasGroundItem = !!(W.ground && W.ground[me.x + ',' + me.y]);
+      $('bagCount').textContent = bag.length;
+      $('bagList').innerHTML = bag.length ? bag.map((itId, idx) => {
+        const it = W.catalog[itId] || { ico:'📦', name:itId, slot:'misc', desc:'' };
+        const rarInfo = itemRarity(it);
+        const scrapVal = rarInfo.key === 'mythique' ? 10 : (rarInfo.key === 'epique' ? 7 : (rarInfo.key === 'rare' ? 5 : 3));
+        const actLbl = (it.slot === 'weapon' || it.slot === 'armor') ? 'Déployer' : (it.slot === 'consum' ? 'Exécuter' : 'Sur cible');
+        return `<div class="bag-item" style="flex-direction:column;align-items:stretch;gap:5px;">` +
+          `<span title="${esc(it.desc)}">${it.ico} <strong>${esc(it.name)}</strong> <span class="rar-badge rar-${rarInfo.key}">${esc(rarInfo.lbl)}</span> <small style="color:#7B7496;">(${esc(it.desc)})</small></span>` +
+          `<div style="display:flex;justify-content:flex-end;align-items:center;gap:5px;flex-wrap:wrap;">` +
+            (it.slot !== 'throw'
+              ? `<button type="button" class="btn sec" style="padding:3px 8px;font-size:0.74rem;" data-bag="${idx}">${actLbl}</button>`
+              : `<small style="color:var(--orange);font-weight:700;margin-right:auto;">🎯 Clic cible</small>`) +
+            `<button type="button" class="btn sec" style="padding:3px 7px;font-size:0.72rem;" data-drop-ground="${idx}" ${tileHasGroundItem ? 'disabled title="Case déjà occupée par un objet au sol"' : 'title="Poser au sol sur cette case (0 PA)"'}>📤 Poser</button>` +
+            `<button type="button" class="btn sec" style="padding:3px 7px;font-size:0.72rem;border-color:#DC2626;color:#991B1B;" data-recycle="${idx}" title="Détruire et recycler contre +${scrapVal} Tokens (0 PA)">♻️ +${scrapVal} Tok.</button>` +
+          `</div>` +
+        `</div>`;
+      }).join('') : '<div style="color:#7B7496;font-size:0.8rem;">Backlog vide. Fouillez <code>/var/log</code> ou ramassez sur le cluster !</div>';
+
+      document.querySelectorAll('[data-bag]').forEach(btn => {
+        btn.onclick = () => doAction({ action: 'use_item', idx: btn.dataset.bag });
+      });
+      document.querySelectorAll('[data-drop-ground]').forEach(btn => {
+        btn.onclick = () => doAction({ action: 'drop_item', idx: btn.dataset.dropGround, mode: 'ground' });
+      });
+      document.querySelectorAll('[data-recycle]').forEach(btn => {
+        btn.onclick = () => doAction({ action: 'drop_item', idx: btn.dataset.recycle, mode: 'recycle' });
+      });
+
+      /* Rendu contextuel de tuile + Panneau 💳 Mes transactions */
+      const myTile = (Array.isArray(W.map) && W.map[me.y]) ? W.map[me.y][me.x] : 0;
+      const allTxObj = W.tx || {};
+      const myTxAll = Object.values(allTxObj).filter(tx => tx && tx.owner === me.id).sort((a, b) => (b.created || 0) - (a.created || 0));
+      const finalSet = new Set(['paid_out', 'expired', 'refunded', 'blocked']);
+      const myTxOpen = myTxAll.filter(tx => !finalSet.has(tx.status));
+      if ($('myTxOpenCount')) $('myTxOpenCount').textContent = String(myTxOpen.length);
+      maybeShowDidYouKnow(myTxAll);
+
+      const createPaCost = (trustVal >= 8 || me.arm_hands === 'gants_hf') ? 0 : 1;
+      const capPaCost = (me.arm_hands === 'gants_hf') ? 0 : 1;
+      const onClosedAcq = (myTile === 7 && ev.id === 'no_route' && ev.closed_tile === (me.x + ',' + me.y));
+
+      const ctxBtn = $('btnCtxTile');
+      if (ctxBtn) {
+        if (myTile === 6) {
+          ctxBtn.hidden = false;
+          ctxBtn.disabled = (myTxOpen.length >= 3 || me.pa < createPaCost);
+          ctxBtn.textContent = `🛒 Créer une commande (${createPaCost} PA)`;
+          ctxBtn.onclick = () => doAction({ action: 'tx_create' });
+        } else if (myTile === 7) {
+          const candAuth = myTxOpen.find(tx => tx.status === 'created');
+          ctxBtn.hidden = false;
+          ctxBtn.disabled = (!candAuth || onClosedAcq || me.pa < 1);
+          ctxBtn.textContent = onClosedAcq ? '🚧 Route Acquéreur coupée' : (candAuth ? `🏦 Autoriser ${candAuth.id} (1 PA)` : '🏦 Route Acquéreur (aucune TX créée)');
+          ctxBtn.onclick = () => { if (candAuth) doAction({ action: 'tx_auth', tx_id: candAuth.id }); };
+        } else if (myTile === 8) {
+          const candCol = myTxOpen.find(tx => tx.status === 'captured');
+          const candPay = myTxOpen.find(tx => tx.status === 'collected');
+          ctxBtn.hidden = false;
+          if (candCol) {
+            ctxBtn.disabled = (me.pa < 1);
+            ctxBtn.textContent = `🏛️ Collecter ${candCol.id} (1 PA)`;
+            ctxBtn.onclick = () => doAction({ action: 'tx_collect', tx_id: candCol.id });
+          } else if (candPay) {
+            ctxBtn.disabled = (me.pa < 2 || ev.id === 'reco_missing');
+            ctxBtn.textContent = ev.id === 'reco_missing' ? '📂 CSV absent (Payout gelé)' : `🏛️ Réconcilier / Payout ${candPay.id} (2 PA)`;
+            ctxBtn.onclick = () => doAction({ action: 'tx_payout', tx_id: candPay.id });
+          } else {
+            ctxBtn.disabled = true;
+            ctxBtn.textContent = '🏛️ Coffre Settlement (Zone sûre)';
+            ctxBtn.onclick = null;
+          }
+        } else {
+          ctxBtn.hidden = true;
+        }
+      }
+
+      if ($('myTxTileHint')) {
+        $('myTxTileHint').textContent = myTile === 6 ? '🛒 Sur Boutique' : (myTile === 7 ? '🏦 Route Acq. (1 PA)' : (myTile === 8 ? '🏛️ Coffre Settlement' : 'Boutiques : (4,4) (17,4) (4,17) (17,17)'));
+      }
+
+      if ($('myTxList')) {
+        const statusLabels = {
+          created: 'Créée (Accept)',
+          challenge: 'Challenge 3-DS',
+          review: 'Revue Manuelle',
+          blocked: 'Bloquée',
+          authorized: 'Autorisée',
+          captured: 'Capturée',
+          collected: 'Collectée',
+          paid_out: 'Payout viré ✓',
+          expired: 'Expirée',
+          refunded: 'Remboursée'
+        };
+        const statusTips = {
+          created: {
+            t: '🟦 Statut : Créée (Accept / Frictionless)',
+            b: 'Commande acceptée par Sentinel ou authentifiée avec succès. Étape suivante : demander l\'Autorisation acquéreur (1 PA sur une 🏦 Route acquéreur, 2 PA ailleurs).'
+          },
+          challenge: {
+            t: '🟨 Statut : Challenge d\'authentification (3-D Secure)',
+            b: 'Risque modéré/élevé détecté par Sentinel : lancez le défi d20 (≥ 6 standard, ou ≥ 10 en 3-DS fort) pour 1 PA. En cas d\'échec, le client abandonne le panier !'
+          },
+          review: {
+            t: '🟧 Statut : Revue Manuelle (Gel 30 min)',
+            b: 'Score Sentinel entre 75 et 89 : la transaction est examinée pendant 30 minutes par un analyste Risk (50 % de chances d\'être validée en Créée, 50 % d\'être Bloquée).'
+          },
+          blocked: {
+            t: '🟥 Statut : Bloquée / Abandonnée (Statut final)',
+            b: 'Transaction stoppée par Sentinel (score ≥ 90, infligeant −5 SLA au bot Chargeback voisin), refusée en revue manuelle ou abandonnée lors du défi 3-D Secure.'
+          },
+          authorized: {
+            t: '🟩 Statut : Autorisée auprès de l\'acquéreur',
+            b: 'Les fonds sont réservés sur la carte du porteur pendant 2 heures maximum. Capturez vite (100 % ou 60 %) avant expiration pour éviter −1 Confiance !'
+          },
+          captured: {
+            t: '🟦 Statut : Capturée (Encaissement confirmé)',
+            b: 'L\'argent est débité chez le client. Rendez-vous sur le 🏛️ Coffre Settlement en (10,10) pour Collecter les fonds, ou remboursez la commande (+1 Confiance).'
+          },
+          collected: {
+            t: '🟪 Statut : Collectée au Coffre Settlement',
+            b: 'Les fonds acquéreurs sont arrivés au Coffre (10,10). Étape finale : lancer le Payout / Réconciliation (2 PA, d20 ≥ 8 ou garanti avec Élixir de Lettrage).'
+          },
+          paid_out: {
+            t: '✅ Statut : Payout viré (Mission accomplie)',
+            b: 'Réconciliation comptable validée ! Les Tokens ont été crédités dans votre trésorerie (+15 XP). Trois Payouts consécutifs sans échec donnent +1 Confiance.'
+          },
+          expired: {
+            t: '⏰ Statut : Autorisation expirée (Statut final)',
+            b: 'Le délai de 2 heures après l\'autorisation a été dépassé avant la capture : la réservation bancaire est perdue et votre Confiance baisse de −1.'
+          },
+          refunded: {
+            t: '↩️ Statut : Remboursée au client (Statut final)',
+            b: 'Remboursement commercial propre après capture : coûte 20 % du montant en frais, évite tout litige chargeback et augmente votre Confiance de +1 !'
+          }
+        };
+        const visibleTx = myTxAll.slice(0, 6);
+        $('myTxList').innerHTML = visibleTx.length ? visibleTx.map(tx => {
+          const rk = Number(tx.risk) || 0;
+          const rkCls = rk < 30 ? 'low' : (rk < 75 ? 'mid' : 'high');
+          const rkTierTxt = rk < 30
+            ? '0–29 : Accept Frictionless immédiat (vert).'
+            : (rk < 55
+              ? '30–54 : Challenge léger requis (d20 ≥ 6).'
+              : (rk < 75
+                ? '55–74 : Challenge 3-D Secure fort requis (d20 ≥ 10).'
+                : (rk < 90
+                  ? '75–89 : Revue manuelle de 30 min (50 % validée / 50 % bloquée).'
+                  : '90–100 : Blocage automatique Sentinel (−5 SLA au bot Chargeback proche) !')));
+          const sentinelTipTitle = `🛡️ Score de risque Sentinel : ${rk} / 100`;
+          const sentinelTipBody = `Palier actuel → ${rkTierTxt} Signaux : montant > 40 (+20), Black Friday (+10), > 2 commandes/h (+25), bot Chargeback ≤ 3 cases (+30), guilde Marchand (+10), Confiance ≤ 2 (+15), Casque Device Fingerprint (−20).`;
+
+          const stTip = statusTips[tx.status] || { t: `Statut : ${tx.status}`, b: 'État courant de la transaction sur la plateforme.' };
+
+          let timerHtml = '';
+          if (tx.status === 'authorized' && tx.expires_at) {
+            const left = tx.expires_at - nowRef;
+            timerHtml = `<div style="font-size:0.72rem;color:${left < 900 ? '#B91C1C' : '#0F766E'};font-weight:700;" data-tip-title="⏳ Délai de validité de l'autorisation (2 h)" data-tip-body="Capturez cette transaction avant la fin du compte à rebours, sinon l'autorisation passe en Expirée et vous perdez 1 point de Confiance.">⏳ Expire dans ${fmtCountdown(left)}</div>`;
+          } else if (tx.status === 'review' && tx.review_until) {
+            const left = tx.review_until - nowRef;
+            timerHtml = `<div style="font-size:0.72rem;color:#9A3412;font-weight:700;" data-tip-title="🕵️ Analyse manuelle Risk en cours" data-tip-body="À la fin des 30 minutes, la revue tranche à 50/50 entre validation (passage en Créée) et refus (passage en Bloquée).">🕵️ Décision analyste dans ${fmtCountdown(left)}</div>`;
+          }
+          let btns = '';
+          if (tx.status === 'challenge') {
+            const need = tx.three_ds ? 10 : (tx.d20_need || 6);
+            btns = `<button type="button" class="btn sec" style="padding:4px 8px;font-size:0.74rem;" data-txact="tx_challenge" data-txid="${esc(tx.id)}" data-tip-title="🔐 Authentifier le porteur (1 PA)" data-tip-body="Lance un d20 : avec ${need} ou plus, la commande passe en Créée (prête à autoriser). En dessous de ${need}, le client abandonne (Bloquée)." ${me.pa < 1 ? 'disabled' : ''}>🔐 Authentifier (1 PA · d20 ≥ ${need})</button>`;
+          } else if (tx.status === 'created') {
+            const aCost = myTile === 7 ? 1 : 2;
+            btns = `<button type="button" class="btn sec" style="padding:4px 8px;font-size:0.74rem;" data-txact="tx_auth" data-txid="${esc(tx.id)}" data-tip-title="🏦 Demander l'autorisation (${aCost} PA)" data-tip-body="Coûte 1 PA depuis une case 🏦 Route acquéreur (6,9 ou 15,10) ou 2 PA ailleurs. Ouvre une fenêtre de capture de 2 heures." ${(me.pa < aCost || onClosedAcq) ? 'disabled' : ''}>🏦 Autoriser (${aCost} PA${myTile === 7 ? ' · Route Acq.' : ''})</button>`;
+          } else if (tx.status === 'authorized') {
+            btns = `<button type="button" class="btn" style="padding:4px 8px;font-size:0.74rem;" data-txact="tx_capture" data-partial="0" data-txid="${esc(tx.id)}" data-tip-title="💰 Capture totale 100 % (${capPaCost} PA)" data-tip-body="Confirme l'encaissement intégral (${tx.amount} Tokens). Coûte 0 PA si vous portez les Gants Hosted Fields !" ${me.pa < capPaCost ? 'disabled' : ''}>💰 Capturer 100% (${capPaCost} PA)</button>` +
+                   `<button type="button" class="btn sec" style="padding:4px 8px;font-size:0.74rem;" data-txact="tx_capture" data-partial="1" data-txid="${esc(tx.id)}" data-tip-title="✂️ Capture partielle 60 % (${capPaCost} PA)" data-tip-body="Utile en cas de rupture partielle de stock : encaisse 60 % du montant initial (soit ${Math.max(1, Math.round((tx.amount || 10) * 0.6))} Tokens)." ${me.pa < capPaCost ? 'disabled' : ''}>✂️ Partielle 60% (${capPaCost} PA)</button>`;
+          } else if (tx.status === 'captured') {
+            const refFee = Math.max(1, Math.round((tx.amount || 10) * 0.2));
+            btns = `<button type="button" class="btn" style="padding:4px 8px;font-size:0.74rem;" data-txact="tx_collect" data-txid="${esc(tx.id)}" data-tip-title="🏛️ Collecter au Coffre Settlement (1 PA)" data-tip-body="Nécessite d'être placé sur la case centrale 🏛️ Coffre Settlement en (10,10). Rapatrie les fonds capturés avant le Payout." ${(myTile !== 8 || me.pa < 1) ? 'disabled' : ''}>${myTile === 8 ? '🏛️ Collecter (1 PA)' : '🏛️ Allez en (10,10) pour collecter'}</button>` +
+                   `<button type="button" class="btn sec" style="padding:4px 8px;font-size:0.73rem;" data-txact="tx_refund" data-txid="${esc(tx.id)}" data-tip-title="↩️ Rembourser la transaction (1 PA)" data-tip-body="Clôture la mission en remboursant le client : retient ${refFee} Tokens de frais (20 %) mais vous fait gagner +1 point de Confiance !" ${me.pa < 1 ? 'disabled' : ''}>↩️ Rembourser (1 PA · −${refFee} Tok., +1 Conf.)</button>`;
+          } else if (tx.status === 'collected') {
+            const refFee = Math.max(1, Math.round((tx.amount || 10) * 0.2));
+            const pLbl = me.lettrage_buff ? '🧾 Payout garanti (2 PA)' : '📊 Payout / Réconcilier (2 PA · d20 ≥ 8)';
+            btns = `<button type="button" class="btn" style="padding:4px 8px;font-size:0.74rem;" data-txact="tx_payout" data-txid="${esc(tx.id)}" data-tip-title="📊 Réconciliation &amp; Payout (2 PA)" data-tip-body="Depuis le Coffre Settlement (10,10), lance le lettrage comptable (d20 ≥ 8, ou réussite automatique avec l'Élixir de Lettrage) : verse +${tx.amount} Tokens et +15 XP ! En cas d'écart 0,02 €, vous pouvez retenter." ${(myTile !== 8 || me.pa < 2 || ev.id === 'reco_missing') ? 'disabled' : ''}>${myTile === 8 ? pLbl : '🏛️ Allez en (10,10) pour le Payout'}</button>` +
+                   `<button type="button" class="btn sec" style="padding:4px 8px;font-size:0.73rem;" data-txact="tx_refund" data-txid="${esc(tx.id)}" data-tip-title="↩️ Rembourser la transaction (1 PA)" data-tip-body="Rembourse le client (−${refFee} Tokens de frais) et augmente votre jauge de Confiance de +1." ${me.pa < 1 ? 'disabled' : ''}>↩️ Rembourser (1 PA · −${refFee} Tok., +1 Conf.)</button>`;
+          }
+          const tags = (tx.three_ds ? ' <span class="rar-badge rar-rare" data-tip-title="🔐 Authentification forte 3-D Secure" data-tip-body="Activée automatiquement par Sentinel lorsque le score de risque initial se situe entre 55 et 74 (défi d20 ≥ 10).">3-DS</span>' : '') +
+                       (tx.partial ? ' <span class="rar-badge rar-commun" data-tip-title="✂️ Capture partielle (60 %)" data-tip-body="Seuls 60 % du panier initial ont été capturés (ex: reliquat annulé avant expédition).">60%</span>' : '');
+          return `<div class="tx-card st-${esc(tx.status)}">` +
+            `<div class="tx-head">` +
+              `<span><strong>${esc(tx.id)}</strong> · ${esc(tx.merchant)} · <strong style="color:var(--violet);">${tx.amount} Tok.</strong>${tags}</span>` +
+              `<span class="tx-status-badge tx-st-${esc(tx.status)}" data-tip-title="${esc(stTip.t)}" data-tip-body="${esc(stTip.b)}">${esc(statusLabels[tx.status] || tx.status)}</span>` +
+            `</div>` +
+            `<div class="sentinel-row" data-tip-title="${esc(sentinelTipTitle)}" data-tip-body="${esc(sentinelTipBody)}">` +
+              `<span style="font-weight:700;color:#4B5563;">Sentinel ${rk}/100</span>` +
+              `<div class="sentinel-track"><div class="sentinel-fill ${rkCls}" style="width:${Math.min(100, rk)}%;"></div></div>` +
+            `</div>` +
+            timerHtml +
+            (btns ? `<div style="display:flex;gap:6px;flex-wrap:wrap;">${btns}</div>` : '') +
+          `</div>`;
+        }).join('') : '<div style="color:#7B7496;font-size:0.8rem;">Aucune transaction active. Allez sur une <strong>🛒 Boutique</strong> (4,4 · 17,4 · 4,17 · 17,17) pour lancer une mission !</div>';
+
+        document.querySelectorAll('[data-txact]').forEach(b => {
+          b.onclick = () => {
+            const p = { action: b.dataset.txact, tx_id: b.dataset.txid };
+            if (b.dataset.partial !== undefined) p.partial = b.dataset.partial;
+            doAction(p);
+          };
+        });
+      }
+
+      const tg = selectedTargetId ? (W.players || []).find(p => p.id === selectedTargetId && p.id !== me.id) : null;
+      if (tg) {
+        const dist = Math.max(Math.abs(tg.x - me.x), Math.abs(tg.y - me.y));
+        const tgTile = (Array.isArray(W.map) && W.map[tg.y]) ? W.map[tg.y][tg.x] : 0;
+        const inSafeZone = (myTile === 8 || tgTile === 8);
+        const wafCost = (me.arm_torso === 'waf_ko') ? 4 : 3;
+        const hasCbGren = bag.includes('chargeback');
+        const has504Gren = bag.includes('grenade_504');
+        const sameGuildWarn = (me.camp === tg.camp && me.camp !== 'marchand') ? ' · <strong style="color:#B91C1C;">⚠️ Tir ami (0 XP, −2 Confiance)</strong>' : '';
+        $('targetCard').hidden = false;
+        $('targetInfo').innerHTML = `<strong>${esc(tg.ico)} ${esc(tg.name)}</strong> (Grade N${tg.lvl} · ${guildLabel(tg.camp)}) — SLA <strong>${tg.hp}/${tg.max_hp}</strong> · Distance : <strong>${dist} nœud(s)</strong>${sameGuildWarn}<br><em style="color:#6B5E84;">« ${esc(tg.motto || '...')} »</em>`;
+        $('btnAttack').disabled = (inSafeZone || dist > me.rng || me.pa < wafCost);
+        $('btnAttack').textContent = inSafeZone ? '🏛️ Zone sûre Settlement (aucun assaut)' : (dist <= me.rng ? `⚡ Assaut (${wafCost} PA)` : `⚡ Hors portée (max ${me.rng})`);
+        $('btnGrenadeCb').hidden = !hasCbGren;
+        $('btnGrenadeCb').disabled = (inSafeZone || dist > 3 || me.pa < 2);
+        $('btnGrenade504').hidden = !has504Gren;
+        $('btnGrenade504').disabled = (inSafeZone || dist > 3 || me.pa < 2);
+      } else {
+        $('targetCard').hidden = true;
+      }
+
+      const serverPrices = W.prices || {};
+      $('shopList').innerHTML = Object.entries(serverPrices).map(([k, price]) => {
+        const it = W.catalog[k];
+        if (!it) return '';
+        return `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 8px;background:var(--white);border-radius:4px;border:1px solid var(--gray);">` +
+          `<span>${it.ico} <strong>${esc(it.name)}</strong> <span class="rar-badge rar-${itemRarity(it).key}">${esc(itemRarity(it).lbl)}</span> <small style="color:#7B7496;">(${esc(it.desc)})</small></span>` +
+          `<button type="button" class="btn sec" style="padding:4px 8px;font-size:0.76rem;white-space:nowrap;" data-buy="${k}" ${(me.gold < price || bag.length >= 6) ? 'disabled' : ''}>${price} Tok.</button>` +
+          `</div>`;
+      }).join('');
+      document.querySelectorAll('[data-buy]').forEach(b => {
+        b.onclick = () => doAction({ action: 'buy_shop', item_id: b.dataset.buy });
+      });
+    }
+
+    $('slackFeed').innerHTML = (W.logs || []).map((l, idx) =>
+      `<div class="sl-row ${esc(l.type || '')}" style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">` +
+      `<span><span class="sl-time">[${esc(l.time)}]</span>${esc(l.text)}</span>` +
+      (adminKeyHex ? `<button type="button" class="btn sec" style="padding:1px 6px;font-size:0.7rem;flex-shrink:0;" data-adm-dellog="${idx}" title="Supprimer ce message">✕</button>` : '') +
+      `</div>`
+    ).join('');
+    if (adminKeyHex) {
+      document.querySelectorAll('[data-adm-dellog]').forEach(b => {
+        b.onclick = async () => {
+          try {
+            await callSupervisorApi({ sub: 'delete_log', idx: b.dataset.admDellog });
+            await doAction({ action: 'state' });
+          } catch (err) { showFlash(err.message, true); }
+        };
+      });
+    }
+    refreshInGameAdminUI();
+
+    const sorted = [...(W.players || [])].sort((a, b) => (b.kills - a.kills) || (b.lvl - a.lvl));
+    $('playerCountLbl').textContent = sorted.length + ' agents actifs';
+    $('rosterBody').innerHTML = sorted.map(p => {
+      const wObj = p.weapon && W.catalog[p.weapon];
+      return `<tr style="${me && p.id === me.id ? 'background:#FFF4ED;font-weight:700;' : ''}">` +
+        `<td>${esc(p.ico)} ${esc(p.name)}${p.is_bot ? ' <small style="color:#7B7496;">(Bot)</small>' : ''}</td>` +
+        `<td>${guildLabel(p.camp)}</td>` +
+        `<td>N${p.lvl}</td>` +
+        `<td>${p.hp}/${p.max_hp}</td>` +
+        `<td>(${p.x + 1},${p.y + 1})</td>` +
+        `<td>${wObj ? wObj.ico + ' ' + esc(wObj.name) : 'Jira'}</td>` +
+        `<td><strong>${p.kills}</strong> / ${p.deaths}</td>` +
+        `</tr>`;
+    }).join('');
+  }
+
+  function onTileClick(x, y, t, pl, gItem) {
+    const me = getMe();
+    const tNames = ['Tunnel Frictionless', 'Bus API Haute Dispo', 'Jungle Legacy PHP 4 (2 PA)', 'Puits du Timeout 504', 'Oasis Black Friday', 'Muraille PCI-DSS Niv.1', '🛒 Boutique Marchande (Créer commande)', '🏦 Route Acquéreur (Autorisation 1 PA)', '🏛️ Coffre Settlement (Collecte/Payout · Zone sûre)'];
+    let info = `Nœud (${x + 1},${y + 1}) : ${tNames[t] || 'Cluster'}`;
+    if (gItem && W.catalog[gItem]) info += ` · Artefact : ${W.catalog[gItem].ico} ${W.catalog[gItem].name}`;
+    if (pl) info += ` · Occupé par ${pl.ico} ${pl.name} (SLA ${pl.hp}/${pl.max_hp})`;
+    $('selectedTileInfo').textContent = info;
+
+    if (adminKeyHex && pl) {
+      adminSelectedPid = pl.id;
+      refreshInGameAdminUI();
+      renderAll();
+      if (!me || pl.id === me.id) return;
+    }
+    if (!me) return;
+    if (pl && pl.id !== me.id) {
+      selectedTargetId = pl.id;
+      renderAll();
+      return;
+    }
+    if (x === me.x && y === me.y && gItem) {
+      doAction({ action: 'pickup' });
+      return;
+    }
+    const dx = x - me.x, dy = y - me.y;
+    if (Math.abs(dx) <= 1 && Math.abs(dy) <= 1 && (dx !== 0 || dy !== 0) && !pl && t !== 3 && t !== 5) {
+      doAction({ action: 'move', dx, dy });
+    }
+  }
+
+  async function doAction(params) {
+    const actName = (params && params.action) ? String(params.action) : '';
+    try {
+      const data = await callApi(params);
+      W = data;
+      if (data.flash) showFlash(data.flash, false, { action: actName });
+      renderAll();
+    } catch (err) {
+      showFlash(err.message || 'Erreur', true, { action: actName });
+    }
+  }
+
+  $('loginForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const name = $('username').value.trim();
+    const pin = $('password').value.trim();
+    const camp = $('pwCamp').value;
+    const ico = $('pwIco').value;
+    const motto = $('pwMotto').value.trim();
+    cred = { pid: '', pin, name };
+    try {
+      const sil_style = ($('pwSilStyle') && $('pwSilStyle').value) || 'aventurier';
+      const data = await callApi({ action: 'register_or_login', name, pin, camp, ico, motto, sil_style });
+      cred = { pid: data.my_id, pin, name };
+      localStorage.setItem(STORAGE_CRED, JSON.stringify(cred));
+      W = data;
+      if (data.flash) showFlash(data.flash, false);
+      renderAll();
+    } catch (err) {
+      showFlash(err.message || 'Connexion refusée', true);
+    }
+  });
+
+  $('btnLogout').addEventListener('click', () => {
+    cred = { pid: '', pin: '', name: '' };
+    localStorage.removeItem(STORAGE_CRED);
+    selectedTargetId = '';
+    renderAll();
+  });
+
+  document.querySelectorAll('[data-mv]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const [dx, dy] = btn.dataset.mv.split(',').map(Number);
+      doAction({ action: 'move', dx, dy });
+    });
+  });
+
+  $('btnPickup').addEventListener('click', () => doAction({ action: 'pickup' }));
+  $('btnDig').addEventListener('click', () => doAction({ action: 'dig' }));
+  $('btnAttack').addEventListener('click', () => {
+    if (selectedTargetId) doAction({ action: 'attack', target_id: selectedTargetId });
+  });
+  $('btnGrenadeCb')?.addEventListener('click', () => {
+    if (selectedTargetId) doAction({ action: 'attack', target_id: selectedTargetId, grenade: '1', item_id: 'chargeback' });
+  });
+  $('btnGrenade504')?.addEventListener('click', () => {
+    if (selectedTargetId) doAction({ action: 'attack', target_id: selectedTargetId, grenade: '1', item_id: 'grenade_504' });
+  });
+  $('btnCloseDyk')?.addEventListener('click', () => {
+    if ($('dykBox')) $('dykBox').hidden = true;
+  });
+
+  $('shoutForm').addEventListener('submit', e => {
+    e.preventDefault();
+    if (!getMe()) { showFlash('Déployez d\'abord votre Agent pour poster dans #incidents-prod !', true); return; }
+    const m = $('shoutInp').value.trim();
+    if (!m) return;
+    $('shoutInp').value = '';
+    doAction({ action: 'shout', msg: m });
+  });
+
+  $('btnRefresh').addEventListener('click', () => doAction({ action: 'state' }));
+  $('btnDiagApi')?.addEventListener('click', runApiCheck);
+  $('btnCloseDiag')?.addEventListener('click', () => { if ($('apiDiagBar')) $('apiDiagBar').hidden = true; });
+  $('btnSetCustomApi')?.addEventListener('click', () => {
+    const cur = localStorage.getItem(STORAGE_REMOTE_API) || resolvePaywakApiUrl();
+    const next = window.prompt('URL complète du moteur api.php distant (laissez vide pour rétablir la détection automatique Free.fr) :', cur);
+    if (next === null) return;
+    const clean = next.trim();
+    if (!clean) {
+      localStorage.removeItem(STORAGE_REMOTE_API);
+      cachedWorkingApiUrl = '';
+      showFlash('🔄 Détection automatique de l\'API Free.fr rétablie.', false, { noPopup: true });
+    } else {
+      localStorage.setItem(STORAGE_REMOTE_API, clean);
+      cachedWorkingApiUrl = clean;
+      showFlash('🔗 Nouvelle URL API enregistrée : ' + clean, false, { noPopup: true });
+    }
+    runApiCheck();
+    doAction({ action: 'state' });
+  });
+  $('btnResetLocalDemo')?.addEventListener('click', () => {
+    try { localStorage.removeItem('pw_offline_demo_world_v72'); localStorage.removeItem('pw_offline_demo_world_v3'); localStorage.removeItem('pw_offline_demo_world_v2'); localStorage.removeItem('pw_offline_demo_world_v1'); } catch (e) {}
+    showFlash('Cache local réinitialisé.', false, { noPopup: true });
+    doAction({ action: 'state' });
+  });
+
+  /* ==================== SYSTÈME D'INFOBULLES AU SURVOL SOURIS (ACTIVABLE / DÉSACTIVABLE) ==================== */
+  const STORAGE_TIPS = 'pw_hover_tips_v1';
+  let hoverTipsEnabled = localStorage.getItem(STORAGE_TIPS) !== '0';
+  const tipEl = $('pwHoverTooltip');
+  let activeTipTarget = null;
+
+  function syncHoverTipsUI() {
+    document.body.classList.toggle('tips-enabled', hoverTipsEnabled);
+    const btn = $('btnToggleTips');
+    if (btn) {
+      btn.textContent = hoverTipsEnabled ? '💡 Aide survol : ON' : '💡 Aide survol : OFF';
+      btn.classList.toggle('tips-on', hoverTipsEnabled);
+      btn.classList.toggle('tips-off', !hoverTipsEnabled);
+    }
+    if (!hoverTipsEnabled && tipEl) {
+      tipEl.classList.remove('visible');
+      activeTipTarget = null;
+    }
+  }
+
+  function positionHoverTooltip(clientX, clientY) {
+    if (!tipEl) return;
+    const pad = 14;
+    const rect = tipEl.getBoundingClientRect();
+    let left = clientX + pad;
+    let top = clientY + pad;
+    if (left + rect.width > window.innerWidth - 10) {
+      left = Math.max(10, clientX - rect.width - pad);
+    }
+    if (top + rect.height > window.innerHeight - 10) {
+      top = Math.max(10, clientY - rect.height - pad);
+    }
+    tipEl.style.left = left + 'px';
+    tipEl.style.top = top + 'px';
+  }
+
+  document.addEventListener('mouseover', (ev) => {
+    if (!hoverTipsEnabled || !tipEl) return;
+    const el = ev.target && ev.target.closest ? ev.target.closest('[data-tip-title], [title]') : null;
+    if (!el) {
+      tipEl.classList.remove('visible');
+      activeTipTarget = null;
+      return;
+    }
+    if (el.hasAttribute('title') && !el.hasAttribute('data-saved-title')) {
+      el.setAttribute('data-saved-title', el.getAttribute('title') || '');
+      el.removeAttribute('title');
+    }
+    const tTitle = el.getAttribute('data-tip-title') || '';
+    const tBody  = el.getAttribute('data-tip-body') || el.getAttribute('data-saved-title') || '';
+    if (!tTitle && !tBody) return;
+    activeTipTarget = el;
+    tipEl.innerHTML = (tTitle ? `<span class="pwt-title">${esc(tTitle)}</span>` : '') +
+                      (tBody  ? `<span class="pwt-body">${esc(tBody)}</span>`   : '');
+    tipEl.classList.add('visible');
+    positionHoverTooltip(ev.clientX, ev.clientY);
+  });
+
+  document.addEventListener('mousemove', (ev) => {
+    if (!hoverTipsEnabled || !activeTipTarget || !tipEl || !tipEl.classList.contains('visible')) return;
+    positionHoverTooltip(ev.clientX, ev.clientY);
+  });
+
+  document.addEventListener('mouseout', (ev) => {
+    if (!activeTipTarget || !tipEl) return;
+    const rel = ev.relatedTarget;
+    if (rel && activeTipTarget.contains && activeTipTarget.contains(rel)) return;
+    tipEl.classList.remove('visible');
+    activeTipTarget = null;
+  });
+
+  $('btnToggleTips')?.addEventListener('click', () => {
+    hoverTipsEnabled = !hoverTipsEnabled;
+    try { localStorage.setItem(STORAGE_TIPS, hoverTipsEnabled ? '1' : '0'); } catch (e) {}
+    syncHoverTipsUI();
+    showFlash(hoverTipsEnabled ? '💡 Bulles d\'explication au survol activées !' : '🔕 Bulles d\'explication au survol désactivées.', false, { noPopup: true });
+  });
+
+  /* ==================== CONTRÔLES DE LA POPUP CENTRÉE & DU BANDEAU AU-DESSUS DU 20×20 ==================== */
+  $('btnCloseFlashBar')?.addEventListener('click', () => {
+    const el = $('flashBar');
+    if (el) el.className = 'flash-bar';
+  });
+
+  $('btnActionPopupOk')?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    closeActionPopup();
+  });
+
+  $('btnActionPopupX')?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    closeActionPopup();
+  });
+
+  $('actionPopupBody')?.addEventListener('click', () => {
+    closeActionPopup();
+  });
+
+  $('actionPopupBackdrop')?.addEventListener('click', (ev) => {
+    if (ev.target === $('actionPopupBackdrop')) {
+      closeActionPopup();
+    }
+  });
+
+  document.addEventListener('keydown', (ev) => {
+    const bd = $('actionPopupBackdrop');
+    const isVisible = bd && !bd.hidden && bd.style.display !== 'none';
+    if (isVisible && (ev.key === 'Escape' || ev.key === 'Enter' || ev.key === ' ')) {
+      ev.preventDefault();
+      closeActionPopup();
+    }
+  });
+
+  $('btnToggleActionPopup')?.addEventListener('click', () => {
+    actionPopupEnabled = !actionPopupEnabled;
+    try { localStorage.setItem(STORAGE_ACTION_POPUP, actionPopupEnabled ? '1' : '0'); } catch (e) {}
+    if (!actionPopupEnabled) closeActionPopup();
+    syncActionPopupUI();
+    showFlash(
+      actionPopupEnabled
+        ? '🪟 Popup centrée de résultat activée (bandeau au-dessus du 20×20 toujours actif).'
+        : '🔕 Popup centrée désactivée : seul le bandeau au-dessus du plateau 20×20 s\'affiche.',
+      false,
+      { noPopup: true }
+    );
+  });
+
+  $('chkSkipMovePopup')?.addEventListener('change', (ev) => {
+    skipMovePopup = !!ev.target.checked;
+    try { localStorage.setItem(STORAGE_SKIP_MOVE_POPUP, skipMovePopup ? '1' : '0'); } catch (e) {}
+    if (skipMovePopup && lastPopupAction === 'move' && !lastPopupIsErr) {
+      closeActionPopup();
+    }
+  });
+
+  syncActionPopupUI();
+  syncHoverTipsUI();
+  $('btnCenterMe').addEventListener('click', () => {
+    const me = getMe();
+    if (me) showFlash(`Votre agent est sur le nœud (${me.x + 1}, ${me.y + 1}).`, false);
+  });
+
+
+  /* ==================== MODE SUPERVISEUR ADMIN AUTONOME ==================== */
+  let currentAdminAuthHash = "d7d7ef18e4958fe1f6fd22341328b8833b650fd474e854087a85a9786e2aa07c";
+  let adminKeyHex = sessionStorage.getItem('pw_standalone_adm_key_v1') || '';
+  let adminSelectedPid = '';
+  let adminAuditCache = [];
+  let adminStatsCache = {};
+
+  function renderAdminStatsDrawer() {
+    const box = $('admStatsDrawer');
+    if (!box || box.style.display === 'none') return;
+    const st = adminStatsCache || {};
+    const txF = st.tx_final || {};
+    const acts = st.actions || {};
+    const glds = st.guilds || {};
+    const itms = st.items_used || {};
+
+    const nPaid = Number(txF.paid_out) || 0;
+    const nRef  = Number(txF.refunded) || 0;
+    const nExp  = Number(txF.expired)  || 0;
+    const nBlk  = Number(txF.blocked)  || 0;
+    const totTx = nPaid + nRef + nExp + nBlk;
+    const convPct = totTx > 0 ? Math.round((nPaid / totTx) * 100) : 0;
+
+    const topEntries = (obj, maxN) => Object.entries(obj || {})
+      .sort((a, b) => (Number(b[1]) || 0) - (Number(a[1]) || 0))
+      .slice(0, maxN);
+
+    const actRows = topEntries(acts, 8).map(([k, v]) => `<span style="padding:2px 7px;border-radius:4px;background:rgba(255,255,255,0.1);"><code>${esc(k)}</code> : <strong>${v}</strong></span>`).join(' ') || '<em>Aucune action comptabilisée</em>';
+    const itmRows = topEntries(itms, 8).map(([k, v]) => {
+      const cleanId = k.replace(/^buy_/, '');
+      const cObj = W && W.catalog && W.catalog[cleanId];
+      const lbl = (k.indexOf('buy_') === 0 ? '🛒 ' : '') + (cObj ? `${cObj.ico} ${cObj.name}` : k);
+      return `<span style="padding:2px 7px;border-radius:4px;background:rgba(255,255,255,0.1);">${esc(lbl)} : <strong>${v}</strong></span>`;
+    }).join(' ') || '<em>Aucun objet utilisé</em>';
+
+    const updStr = st.updated_at ? new Date(st.updated_at * 1000).toLocaleString('fr-FR') : '—';
+
+    box.innerHTML =
+      `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,0.15);">` +
+        `<div><strong style="color:var(--turquoise);">📊 Télémétrie &amp; Équilibrage (<code>/_paywak_saves/stats.json</code>)</strong> <span style="opacity:0.75;margin-left:6px;">MAJ : ${esc(updStr)}</span></div>` +
+        `<div style="display:flex;gap:6px;flex-wrap:wrap;">` +
+          `<button type="button" id="btnAdmCopyStats" class="btn sec" style="padding:3px 8px;font-size:0.72rem;">📋 Copier JSON (pour Dust)</button>` +
+          `<button type="button" id="btnAdmResetStats" class="btn danger" style="padding:3px 8px;font-size:0.72rem;">↺ RAZ compteurs</button>` +
+        `</div>` +
+      `</div>` +
+      `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;">` +
+        `<div style="background:rgba(255,255,255,0.06);padding:8px;border-radius:5px;border-left:3px solid #8FD6B0;">` +
+          `<div style="font-weight:800;color:#8FD6B0;margin-bottom:4px;">💳 Issues des Transactions (${totTx}) · Conv. ${convPct}%</div>` +
+          `<div>✅ Payout virés : <strong>${nPaid}</strong> · ↩️ Remboursées : <strong>${nRef}</strong><br>⏰ Expirées : <strong>${nExp}</strong> · 🛑 Bloquées : <strong>${nBlk}</strong></div>` +
+        `</div>` +
+        `<div style="background:rgba(255,255,255,0.06);padding:8px;border-radius:5px;border-left:3px solid var(--orange);">` +
+          `<div style="font-weight:800;color:var(--orange);margin-bottom:4px;">⚔️ Actions par Guilde</div>` +
+          `<div>🛡️ Gardiens du Run : <strong>${Number(glds.run) || 0}</strong><br>🏴‍☠️ Chargeback : <strong>${Number(glds.chargeback) || 0}</strong> · 💼 Marchands : <strong>${Number(glds.marchand) || 0}</strong></div>` +
+        `</div>` +
+      `</div>` +
+      `<div style="margin-top:8px;">` +
+        `<div style="font-weight:700;color:var(--lilac);margin-bottom:4px;">⚡ Top Actions jouées :</div>` +
+        `<div style="display:flex;flex-wrap:wrap;gap:5px;">${actRows}</div>` +
+      `</div>` +
+      `<div style="margin-top:8px;">` +
+        `<div style="font-weight:700;color:var(--lilac);margin-bottom:4px;">🎒 Top Objets utilisés &amp; achats Boutique :</div>` +
+        `<div style="display:flex;flex-wrap:wrap;gap:5px;">${itmRows}</div>` +
+      `</div>`;
+
+    $('btnAdmCopyStats')?.addEventListener('click', async () => {
+      const rawJson = JSON.stringify(adminStatsCache || {}, null, 2);
+      try {
+        await navigator.clipboard.writeText(rawJson);
+        showFlash('📋 JSON stats.json copié dans le presse-papiers (prêt à coller dans Dust) !', false);
+      } catch (e) {
+        window.prompt('Copiez ce JSON stats.json :', rawJson);
+      }
+    });
+
+    $('btnAdmResetStats')?.addEventListener('click', async () => {
+      if (!window.confirm('Remettre à zéro tous les compteurs d\'équilibrage de stats.json ? (Les personnages et transactions en cours ne sont pas touchés)')) return;
+      try {
+        await callSupervisorApi({ sub: 'reset_stats' });
+        await syncAdminLogs();
+        showFlash('↺ Compteurs stats.json remis à zéro.', false);
+      } catch (err) {
+        showFlash(err.message || 'Erreur RAZ stats', true);
+      }
+    });
+  }
+
+  function sha256Bytes(asciiBytes) {
+    function rr(v, a) { return (v >>> a) | (v << (32 - a)); }
+    const k = [
+      0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+      0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+      0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+      0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+      0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+      0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+      0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+      0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+    ];
+    let h = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+    const bytes = Array.from(asciiBytes);
+    const bitLen = bytes.length * 8;
+    bytes.push(0x80);
+    while ((bytes.length % 64) !== 56) bytes.push(0);
+    for (let i = 7; i >= 0; i--) bytes.push(Math.floor(bitLen / Math.pow(2, i * 8)) & 0xff);
+    for (let off = 0; off < bytes.length; off += 64) {
+      const w = new Array(64).fill(0);
+      for (let i = 0; i < 16; i++) {
+        const j = off + i * 4;
+        w[i] = ((bytes[j] << 24) | (bytes[j+1] << 16) | (bytes[j+2] << 8) | bytes[j+3]) >>> 0;
+      }
+      for (let i = 16; i < 64; i++) {
+        const s0 = (rr(w[i-15],7) ^ rr(w[i-15],18) ^ (w[i-15] >>> 3)) >>> 0;
+        const s1 = (rr(w[i-2],17) ^ rr(w[i-2],19) ^ (w[i-2] >>> 10)) >>> 0;
+        w[i] = (w[i-16] + s0 + w[i-7] + s1) >>> 0;
+      }
+      let [a,b,c,d,e,f,g,hh] = h;
+      for (let i = 0; i < 64; i++) {
+        const S1 = (rr(e,6) ^ rr(e,11) ^ rr(e,25)) >>> 0;
+        const ch = ((e & f) ^ ((~e) & g)) >>> 0;
+        const t1 = (hh + S1 + ch + k[i] + w[i]) >>> 0;
+        const S0 = (rr(a,2) ^ rr(a,13) ^ rr(a,22)) >>> 0;
+        const mj = ((a & b) ^ (a & c) ^ (b & c)) >>> 0;
+        const t2 = (S0 + mj) >>> 0;
+        hh = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+      }
+      h = [(h[0]+a)>>>0,(h[1]+b)>>>0,(h[2]+c)>>>0,(h[3]+d)>>>0,(h[4]+e)>>>0,(h[5]+f)>>>0,(h[6]+g)>>>0,(h[7]+hh)>>>0];
+    }
+    const out = new Uint8Array(32);
+    for (let i = 0; i < 8; i++) {
+      out[i*4]=(h[i]>>>24)&0xff; out[i*4+1]=(h[i]>>>16)&0xff; out[i*4+2]=(h[i]>>>8)&0xff; out[i*4+3]=h[i]&0xff;
+    }
+    return out;
+  }
+
+  function sha256Hex(str) {
+    return Array.from(sha256Bytes(new TextEncoder().encode(str))).map(b => b.toString(16).padStart(2,'0')).join('');
+  }
+
+  function stretchSha256Hex(prefix, codeUpper, rounds) {
+    const enc = new TextEncoder();
+    const saltBytes = enc.encode(prefix);
+    let h = sha256Bytes(enc.encode(prefix + codeUpper));
+    const buf = new Uint8Array(32 + saltBytes.length);
+    buf.set(saltBytes, 32);
+    for (let i = 1; i < rounds; i++) { buf.set(h, 0); h = sha256Bytes(buf); }
+    return Array.from(h).map(b => b.toString(16).padStart(2,'0')).join('');
+  }
+
+  async function callSupervisorApi(paramsObj) {
+    if (!adminKeyHex) throw new Error('Mode Admin non activé.');
+    const token = sha256Hex('pw-standalone-token-v1:' + adminKeyHex);
+    const body = new URLSearchParams();
+    body.set('action', 'paywak_admin');
+    body.set('adm_token', token);
+    Object.entries(paramsObj || {}).forEach(([k, v]) => body.set(k, String(v)));
+
+    const hit = await fetchAcrossApiCandidates(base => ({
+      url: base + '?_=' + Date.now(),
+      init: {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+        body: body.toString(),
+        cache: 'no-store'
+      }
+    }));
+    const parsed = hit.parsed;
+    if (!parsed || !parsed.ok) throw new Error((parsed && parsed.error) || 'Accès superviseur refusé');
+    return parsed;
+  }
+
+  function refreshInGameAdminUI() {
+    const isAdm = !!adminKeyHex;
+    const bar = $('inGameAdminBar');
+    const btn = $('btnToggleAdmin');
+    if (bar) bar.hidden = !isAdm;
+    if (btn) {
+      btn.textContent = isAdm ? '🛡️ Admin ON' : '🛡️ Admin';
+      btn.classList.toggle('admin-on', isAdm);
+    }
+    if (!isAdm) {
+      $('admSelectedBox').hidden = true;
+      return;
+    }
+    if (!adminSelectedPid && cred && cred.pid) adminSelectedPid = cred.pid;
+    const pl = (W && W.players) ? W.players.find(p => p.id === adminSelectedPid) : null;
+    if (pl) {
+      $('admSelectedBox').hidden = false;
+      $('admSelectedInfo').innerHTML =
+        `🎯 Sélection : <strong>${esc(pl.ico)} ${esc(pl.name)}</strong> ${pl.is_bot ? '(Bot PNJ)' : '(Joueur)'} · ` +
+        `Nœud <strong>(${pl.x + 1}, ${pl.y + 1})</strong> · Grade N${pl.lvl} · SLA ${pl.hp}/${pl.max_hp} · ID <code>${esc(pl.id)}</code>`;
+    } else {
+      $('admSelectedBox').hidden = true;
+    }
+  }
+
+  async function syncAdminLogs() {
+    if (!adminKeyHex) return;
+    try {
+      const d = await callSupervisorApi({ sub: 'overview' });
+      adminAuditCache = Array.isArray(d.audit) ? d.audit : [];
+      adminStatsCache = (d.stats && typeof d.stats === 'object' && !Array.isArray(d.stats)) ? d.stats : {};
+      $('admAuditCount').textContent = adminAuditCache.length;
+      renderAdminStatsDrawer();
+      const dr = $('admAuditDrawer');
+      if (dr && dr.style.display !== 'none') {
+        dr.innerHTML = adminAuditCache.length ? adminAuditCache.slice(0, 40).map(a =>
+          `<div style="padding:3px 0;border-bottom:1px solid rgba(255,255,255,0.1);">` +
+          `<span style="color:var(--turquoise);">[${esc(a.time)}]</span> <strong>${esc(a.evt)}</strong> · ` +
+          `${esc(a.name)} (${esc(a.pos)}) — ${esc(a.detail)} <span style="opacity:0.65;">[IP ${esc(a.ip)}]</span></div>`
+        ).join('') : 'Aucun log technique pour le moment.';
+      }
+    } catch (e) {}
+  }
+
+  $('btnToggleAdmin')?.addEventListener('click', async () => {
+    if (adminKeyHex) {
+      adminKeyHex = '';
+      adminSelectedPid = '';
+      sessionStorage.removeItem('pw_standalone_adm_key_v1');
+      refreshInGameAdminUI();
+      renderAll();
+      return;
+    }
+    const rawCode = window.prompt('Code Superviseur du jeu (6 caractères alphanumériques) :');
+    if (!rawCode) return;
+    const clean = rawCode.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (clean.length !== 6) {
+      showFlash('Le code Superviseur comporte exactement 6 caractères.', true);
+      return;
+    }
+    const authH = stretchSha256Hex('pw-standalone-auth-v1:', clean, 1000);
+    if (authH !== currentAdminAuthHash) {
+      showFlash('Code Superviseur incorrect.', true);
+      return;
+    }
+    adminKeyHex = stretchSha256Hex('pw-standalone-key-v1:', clean, 1000);
+    sessionStorage.setItem('pw_standalone_adm_key_v1', adminKeyHex);
+    showFlash('🛡️ Mode Superviseur activé ! Astuce : cliquez sur « 🔑 Code Admin » pour personnaliser le code par défaut.', false, { noPopup: true });
+    refreshInGameAdminUI();
+    syncAdminLogs();
+    renderAll();
+  });
+
+  $('btnAdmChangeCode')?.addEventListener('click', async () => {
+    const rawNew = window.prompt('Choisissez votre nouveau code Superviseur secret (6 lettres/chiffres, ex: X9K4P2) :');
+    if (!rawNew) return;
+    const cleanNew = rawNew.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (cleanNew.length !== 6) {
+      showFlash('Le nouveau code doit comporter exactement 6 caractères (A-Z, 0-9).', true);
+      return;
+    }
+    try {
+      const newAuthH = stretchSha256Hex('pw-standalone-auth-v1:', cleanNew, 1000);
+      const newKeyHex = stretchSha256Hex('pw-standalone-key-v1:', cleanNew, 1000);
+      const newTok = sha256Hex('pw-standalone-token-v1:' + newKeyHex);
+      const r = await callSupervisorApi({ sub: 'change_admin_code', new_auth_hash: newAuthH, new_token: newTok });
+      currentAdminAuthHash = newAuthH;
+      adminKeyHex = newKeyHex;
+      sessionStorage.setItem('pw_standalone_adm_key_v1', adminKeyHex);
+      showFlash('🔑 ' + (r.message || 'Code Admin mis à jour !'), false);
+    } catch (err) {
+      showFlash(err.message || 'Impossible de modifier le code Admin', true);
+    }
+  });
+
+    $('btnAdmExportSave')?.addEventListener('click', async () => {
+    try {
+      const r = await callSupervisorApi({ sub: 'export_save' });
+      const blob = new Blob([r.world_json || '{}'], { type: 'application/json;charset=utf-8' });
+      const a = document.createElement('a');
+      const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+      a.href = URL.createObjectURL(blob);
+      a.download = `sauvegarde-donjons-transactions-${stamp}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showFlash('💾 Sauvegarde téléchargée sur votre PC !', false);
+    } catch (err) {
+      showFlash(err.message || 'Export impossible', true);
+    }
+  });
+
+  $('btnAdmImportSave')?.addEventListener('click', () => {
+    $('inpAdmImportSave')?.click();
+  });
+
+  $('inpAdmImportSave')?.addEventListener('change', async (ev) => {
+    const file = ev.target.files && ev.target.files[0];
+    ev.target.value = '';
+    if (!file) return;
+    if (!window.confirm(`Restaurer le fichier « ${file.name} » dans /_paywak_saves/world.json ?`)) return;
+    try {
+      const txt = await file.text();
+      const r = await callSupervisorApi({ sub: 'import_save', world_json: txt });
+      showFlash('✅ ' + (r.message || 'Sauvegarde restaurée !'), false);
+      await doAction({ action: 'state' });
+    } catch (err) {
+      showFlash(err.message || 'Restauration impossible', true);
+    }
+  });
+
+  $('btnAdmExit')?.addEventListener('click', () => {
+    adminKeyHex = '';
+    adminSelectedPid = '';
+    refreshInGameAdminUI();
+    renderAll();
+  });
+
+  $('btnAdmToggleStats')?.addEventListener('click', async () => {
+    const dr = $('admStatsDrawer');
+    if (!dr) return;
+    dr.style.display = dr.style.display === 'none' ? 'block' : 'none';
+    if (dr.style.display === 'block') {
+      await syncAdminLogs();
+      renderAdminStatsDrawer();
+    }
+  });
+
+  $('btnAdmToggleLogs')?.addEventListener('click', async () => {
+    const dr = $('admAuditDrawer');
+    if (!dr) return;
+    dr.style.display = dr.style.display === 'none' ? 'block' : 'none';
+    if (dr.style.display === 'block') await syncAdminLogs();
+  });
+
+  $('btnAdmDeleteDirect')?.addEventListener('click', async () => {
+    const pl = (W && W.players) ? W.players.find(p => p.id === adminSelectedPid) : null;
+    if (!pl) return;
+    if (!window.confirm(`Supprimer immédiatement « ${pl.name} » en (${pl.x + 1}, ${pl.y + 1}) ?`)) return;
+    try {
+      const r = await callSupervisorApi({ sub: 'delete_player', pid: pl.id, silent: '1' });
+      if (cred.pid === pl.id) {
+        cred = { pid: '', pin: '', name: '' };
+        localStorage.removeItem(STORAGE_CRED);
+      }
+      adminSelectedPid = '';
+      if (selectedTargetId === pl.id) selectedTargetId = '';
+      showFlash('🗑️ ' + (r.message || 'Personnage supprimé.'), false);
+      await doAction({ action: 'state' });
+      syncAdminLogs();
+    } catch (err) {
+      showFlash(err.message || 'Erreur suppression', true);
+    }
+  });
+
+  
+  $('btnGodPlusPa')?.addEventListener('click', async () => {
+    const pl = (W && W.players) ? W.players.find(p => p.id === adminSelectedPid) : null;
+    if (!pl) return;
+    const nextPa = Math.min(99, (pl.pa || 10) + 10);
+    await callSupervisorApi({ sub: 'edit_player', pid: pl.id, pa: nextPa });
+    showFlash(`⚡ +10 PA ajoutés à ${pl.name} (${nextPa} PA) !`, false);
+    await doAction({ action: 'state' });
+  });
+
+  $('btnGodAdd5Pa')?.addEventListener('click', async () => {
+    const pl = (W && W.players) ? W.players.find(p => p.id === adminSelectedPid) : null;
+    if (!pl) return;
+    const nextPa = Math.min(200, (pl.pa != null ? pl.pa : 10) + 5);
+    await callSupervisorApi({ sub: 'edit_player', pid: pl.id, pa: nextPa });
+    showFlash(`➕ +5 PA ajoutés à ${pl.name} (${nextPa} PA) !`, false);
+    await doAction({ action: 'state' });
+  });
+
+  $('btnGodCustomPa')?.addEventListener('click', async () => {
+    const pl = (W && W.players) ? W.players.find(p => p.id === adminSelectedPid) : null;
+    if (!pl) return;
+    const addAmt = Math.max(1, Math.min(150, parseInt($('godCustomPaInp')?.value || '10', 10) || 10));
+    const nextPa = Math.min(200, (pl.pa != null ? pl.pa : 10) + addAmt);
+    await callSupervisorApi({ sub: 'edit_player', pid: pl.id, pa: nextPa });
+    showFlash(`⚡ +${addAmt} PA ajoutés à ${pl.name} (${nextPa} PA) !`, false);
+    await doAction({ action: 'state' });
+  });
+
+  $('btnGodFullPa')?.addEventListener('click', async () => {
+    const pl = (W && W.players) ? W.players.find(p => p.id === adminSelectedPid) : null;
+    if (!pl) return;
+    await callSupervisorApi({ sub: 'edit_player', pid: pl.id, pa: 24 });
+    showFlash(`🔋 PA réglés à 24 sur ${pl.name} !`, false);
+    await doAction({ action: 'state' });
+  });
+
+  $('btnGodPlusGold')?.addEventListener('click', async () => {
+    const pl = (W && W.players) ? W.players.find(p => p.id === adminSelectedPid) : null;
+    if (!pl) return;
+    const nextG = (pl.gold || 0) + 50;
+    await callSupervisorApi({ sub: 'edit_player', pid: pl.id, gold: nextG });
+    showFlash(`🪙 +50 Tokens ajoutés à ${pl.name} (${nextG} Tok.) !`, false);
+    await doAction({ action: 'state' });
+  });
+
+  $('btnGodLvlUp')?.addEventListener('click', async () => {
+    const pl = (W && W.players) ? W.players.find(p => p.id === adminSelectedPid) : null;
+    if (!pl) return;
+    const nextL = Math.min(15, (pl.lvl || 1) + 1);
+    const nextMax = (pl.max_hp || 40) + 5;
+    await callSupervisorApi({ sub: 'edit_player', pid: pl.id, lvl: nextL, max_hp: nextMax, hp: nextMax });
+    showFlash(`⬆️ ${pl.name} passe Grade N${nextL} !`, false);
+    await doAction({ action: 'state' });
+  });
+
+  $('btnGodToggle')?.addEventListener('click', async () => {
+    const pl = (W && W.players) ? W.players.find(p => p.id === adminSelectedPid) : null;
+    if (!pl) return;
+    const nextGm = !pl.god_mode;
+    await callSupervisorApi({ sub: 'edit_player', pid: pl.id, god_mode: nextGm ? '1' : '0', pa: 24, hp: pl.max_hp });
+    showFlash(nextGm ? `👑 God Mode ACTIVÉ sur ${pl.name} (24 PA & SLA rechargés à chaque action) !` : `God Mode désactivé sur ${pl.name}.`, false);
+    await doAction({ action: 'state' });
+  });
+
+  $('btnGodEquipWpn')?.addEventListener('click', async () => {
+    const pl = (W && W.players) ? W.players.find(p => p.id === adminSelectedPid) : null;
+    if (!pl) return;
+    const wVal = $('godWeaponSel').value;
+    await callSupervisorApi({ sub: 'edit_player', pid: pl.id, weapon: wVal });
+    showFlash(`👑 Arme mise à jour sur ${pl.name} !`, false);
+    await doAction({ action: 'state' });
+  });
+
+  $('btnGodEquipArm')?.addEventListener('click', async () => {
+    const pl = (W && W.players) ? W.players.find(p => p.id === adminSelectedPid) : null;
+    if (!pl) return;
+    const aVal = $('godArmorSel').value;
+    await callSupervisorApi({ sub: 'edit_player', pid: pl.id, armor: aVal });
+    showFlash(`🛡️ Protection mise à jour sur ${pl.name} !`, false);
+    await doAction({ action: 'state' });
+  });
+
+  $('btnAdmBoost')?.addEventListener('click', async () => {
+    const pl = (W && W.players) ? W.players.find(p => p.id === adminSelectedPid) : null;
+    if (!pl) return;
+    try {
+      await callSupervisorApi({ sub: 'edit_player', pid: pl.id, hp: pl.max_hp, pa: 24, gold: (pl.gold || 20) + 25 });
+      showFlash(`⚡ ${pl.name} restauré (SLA max, 24 PA, +25 Tokens) !`, false);
+      await doAction({ action: 'state' });
+      syncAdminLogs();
+    } catch (err) {
+      showFlash(err.message || 'Erreur modification', true);
+    }
+  });
+
+  refreshInGameAdminUI();
+  if (adminKeyHex) syncAdminLogs();
+
+  document.querySelectorAll('.joke-chip').forEach(ch => {
+    ch.addEventListener('click', () => {
+      const inp = $('shoutInp');
+      if (!inp) return;
+      inp.value = ch.dataset.joke || '';
+      inp.focus();
+    });
+  });
+
+  $('btnMapZoom')?.addEventListener('click', () => {
+    const lay = document.querySelector('.arena-layout');
+    if (!lay) return;
+    const isXxl = lay.classList.toggle('map-xxl');
+    $('btnMapZoom').textContent = isXxl ? '📐 Vue Split' : '🔍 Carte XXL';
+  });
+  document.querySelectorAll('[data-d20]').forEach(btn => {
+    btn.addEventListener('click', () => doAction({ action: 'roll_d20', roll_mode: btn.dataset.d20 || 'attaque' }));
+  });
+  $('dndSilSelect')?.addEventListener('change', () => {
+    const ss = $('dndSilSelect').value || 'aventurier';
+    doAction({ action: 'set_silhouette', sil_style: ss });
+  });
+  doAction({ action: 'state' });
+  setInterval(() => {
+    if (!document.hidden) doAction({ action: 'state' });
+  }, 25000);
+})();
+</script>
+</body>
+</html>

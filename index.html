@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Donjons &amp; Transactions (RPG multijoueur) et 6 mini-jeux pour découvrir le paiement et sa sécurité.">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+<title>Les jeux du paiement</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<style>
+
+
+
+/* Charte graphique : Performance Violet #2C0A64, Cheerful Orange #FF8C50, Confidence Blue #6864E7, Security Gray #E6E6F4. Police Urbanist. */
+:root{--violet:#2C0A64;--blue:#6864E7;--orange:#FF8C50;--lilac:#D3D3F8;--gray:#E6E6F4;--bg:#F5F5FB;--text:#3A3350;--white:#FFFFFF;--orange-tint:#FFC6A8;--turquoise:#7FD3D8;--green:#8FD6B0}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:24px;background:var(--bg);color:var(--text);font-family:'Urbanist',Arial,sans-serif}button{font:inherit}
+.wrap{width:min(100%,1100px);margin:auto;padding:28px;border-radius:4px;background:var(--white)}
+.eyebrow{margin:0 0 8px;color:var(--blue);font-size:.85rem;font-weight:600;letter-spacing:2px;text-transform:uppercase}
+h1{margin:0;color:var(--violet);font-size:clamp(2rem,4vw,3.2rem);font-weight:300;line-height:1.1}
+.intro p{max-width:830px;margin:12px 0 22px;font-size:1.02rem;line-height:1.45}.intro strong{color:var(--violet);font-weight:700}
+.panel{min-width:0;padding:16px;border-radius:4px;background:var(--violet);color:var(--white)}
+.hud{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.stat{padding:9px 6px;border-radius:2px;background:rgba(255,255,255,.08);color:var(--lilac);font-size:.74rem;font-weight:600;text-align:center}
+.stat strong{display:block;margin-top:2px;color:var(--white);font-size:1.05rem;font-weight:700}.stat .danger{color:var(--orange)}
+.btn{padding:11px 20px;border:2px solid var(--orange);border-radius:2px;background:var(--orange);color:var(--violet);font-weight:700;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--white);border-color:var(--lilac)}.btn:disabled{opacity:.4;cursor:default}
+.btn:hover:not(:disabled),.btn:focus-visible{outline:2px solid var(--white);outline-offset:2px}
+.tag{margin:0 0 5px;color:var(--orange);font-size:.72rem;font-weight:600;letter-spacing:2px;text-transform:uppercase}
+.overlay{position:fixed;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(44,10,100,.82)}.overlay[hidden]{display:none}
+.modal{width:min(100%,720px);max-height:94vh;overflow:auto;padding:28px;border:1px solid var(--blue);border-radius:4px;color:var(--white);background:var(--violet);text-align:center}
+.modal h2{margin:0 0 8px;color:var(--white);font-size:2rem;font-weight:300}.modal p{margin:0 0 10px;color:var(--lilac);line-height:1.5}.modal strong{color:var(--white)}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:16px}
+.choice{padding:12px;border:0;border-top:6px solid var(--blue);border-radius:4px;background:var(--white);color:var(--text);text-align:left;cursor:pointer}
+.choice:hover,.choice:focus-visible{outline:2px solid var(--orange);outline-offset:2px}.choice b{display:block;color:var(--violet);font-size:.95rem}.choice small{display:block;margin-top:3px;font-size:.78rem;line-height:1.35}
+.stats{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:10px 0}.stats span{padding:6px 10px;border-radius:2px;background:rgba(255,255,255,.08);color:var(--lilac);font-size:.86rem}.stats strong{color:var(--white)}
+.list{margin:12px 0 0;padding:0;list-style:none;text-align:left}.list li{margin:0 0 8px;padding:10px 12px;border-left:4px solid var(--blue);border-radius:2px;background:rgba(255,255,255,.08);color:var(--lilac);font-size:.9rem;line-height:1.4}
+.list li b{color:var(--white)}.list li.bad{border-left-color:var(--orange)}
+.toggle{display:inline-flex;align-items:center;gap:8px;margin-top:14px;color:var(--lilac);font-size:.88rem;cursor:pointer}.toggle input{width:18px;height:18px;accent-color:var(--orange)}
+.hint{margin-top:10px;color:var(--lilac);font-size:.82rem}
+.best{margin-top:6px;color:var(--orange);font-size:.85rem;font-weight:600}
+@media(max-width:600px){body{padding:10px}.wrap{padding:16px}.hud{grid-template-columns:repeat(2,1fr)}.modal{padding:18px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.games{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.g{display:block;padding:18px;border-top:6px solid var(--blue);border-radius:4px;background:var(--bg);color:var(--text);text-decoration:none}
+.g:hover,.g:focus-visible{outline:2px solid var(--orange);outline-offset:2px}.g span{font-size:1.8rem}.g b{display:block;margin:6px 0 4px;color:var(--violet);font-size:1.1rem}.g p{margin:0;font-size:.9rem;line-height:1.4}.g small{display:block;margin-top:8px;color:var(--blue);font-weight:700}
+.g.sec{border-top-color:var(--orange)}h2{color:var(--violet);font-weight:600;margin:24px 0 10px}
+
+.topbar-nav{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:18px}
+.back-portal{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:4px;background:var(--bg);color:var(--violet);font-size:.86rem;font-weight:700;text-decoration:none;border:1px solid var(--gray);transition:transform .15s,border-color .15s}
+.back-portal:hover,.back-portal:focus-visible{border-color:var(--orange);outline:2px solid var(--orange);outline-offset:2px;transform:translateY(-1px)}
+.wrap{box-shadow:0 10px 32px rgba(44,10,100,.07);border:1px solid var(--gray)}
+.hub-bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;padding:16px 20px;margin:0 0 26px;border-radius:6px;background:linear-gradient(135deg,#2C0A64 0%,#3B1282 100%);color:var(--white);border:1px solid rgba(104,100,231,.45)}
+.hub-prog{flex:1;min-width:220px}
+.hub-prog-top{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px;font-size:.95rem}
+.hub-prog-top strong{color:var(--orange);font-size:1.1rem}
+.hub-track{height:7px;margin-top:8px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden;max-width:340px}
+.hub-track i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--orange),#FFB085);border-radius:99px;transition:width .35s ease}
+.sec-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:28px 0 14px;padding-bottom:8px;border-bottom:2px solid var(--gray)}
+.sec-head h2{margin:0;color:var(--violet);font-size:1.35rem;font-weight:700;display:flex;align-items:center;gap:10px}
+.sec-pill{padding:4px 10px;border-radius:99px;background:var(--gray);color:var(--violet);font-size:.74rem;font-weight:700;letter-spacing:.5px;text-transform:uppercase}
+.sec-pill.orange{background:#FFEADB;color:#9A3B08}
+.games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.g{display:flex;flex-direction:column;justify-content:space-between;padding:20px;border:1px solid var(--gray);border-top:6px solid var(--blue);border-radius:6px;background:var(--bg);color:var(--text);text-decoration:none;transition:transform .16s ease,box-shadow .16s ease,background .16s ease}
+.g:hover,.g:focus-visible{background:var(--white);box-shadow:0 10px 24px rgba(44,10,100,.1);transform:translateY(-3px);outline:2px solid var(--orange);outline-offset:2px}
+.g.sec{border-top-color:var(--orange)}
+.g-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px}
+.g-ico{display:grid;place-items:center;width:46px;height:46px;border-radius:8px;background:var(--white);border:1px solid var(--gray);font-size:1.55rem;box-shadow:0 2px 6px rgba(44,10,100,.05)}
+.g b{display:block;margin:0 0 6px;color:var(--violet);font-size:1.14rem;font-weight:700;line-height:1.25}
+.g p{margin:0;font-size:.92rem;line-height:1.45;color:var(--text)}
+.g-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:16px;padding-top:12px;border-top:1px solid rgba(44,10,100,.08)}
+.g small{margin:0;color:var(--blue);font-size:.78rem;font-weight:700;line-height:1.3}
+.g.sec small{color:#C85A22}
+.play-cta{flex:none;padding:5px 10px;border-radius:4px;background:var(--violet);color:var(--white);font-size:.76rem;font-weight:700;transition:background .15s}
+.g:hover .play-cta{background:var(--orange);color:var(--violet)}
+.rec-pill{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:99px;background:#E8E7FC;color:var(--violet);font-size:.74rem;font-weight:700;white-space:nowrap}
+.g.sec .rec-pill{background:#FFE6D6;color:#7C2D12}
+@media(max-width:920px){.games{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.games{grid-template-columns:1fr}.hub-bar{padding:14px}}
+
+
+
+/* === HERO VEDETTE : DONJONS & TRANSACTIONS (v72) === */
+.featured-hero{position:relative;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(275px,.88fr);gap:22px;align-items:stretch;padding:28px 30px;margin:0;border-radius:8px;background:linear-gradient(130deg,#2C0A64 0%,#3B1184 58%,#230850 100%);color:var(--white);border:2px solid var(--blue);border-top:7px solid var(--orange);box-shadow:0 16px 38px rgba(44,10,100,.18);text-decoration:none;overflow:hidden;transition:transform .18s ease,box-shadow .18s ease}
+.featured-hero::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(211,211,248,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(211,211,248,.06) 1px,transparent 1px);background-size:26px 26px;pointer-events:none}
+.featured-hero:hover,.featured-hero:focus-visible{transform:translateY(-3px);box-shadow:0 22px 46px rgba(44,10,100,.26);outline:3px solid var(--orange);outline-offset:2px}
+.fh-left,.fh-right{position:relative;z-index:1;display:flex;flex-direction:column;justify-content:space-between}
+.fh-badges{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}
+.fh-kicker{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:99px;background:var(--orange);color:var(--violet);font-size:.75rem;font-weight:800;letter-spacing:1.2px;text-transform:uppercase}
+.fh-async{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:99px;background:rgba(255,255,255,.11);border:1px solid rgba(211,211,248,.3);color:var(--lilac);font-size:.75rem;font-weight:700}
+.fh-title{display:flex;align-items:center;gap:14px;margin:0 0 10px}
+.fh-dragon{display:grid;place-items:center;width:62px;height:62px;flex:none;border-radius:12px;background:rgba(255,140,80,.16);border:2px solid var(--orange);font-size:2.2rem;box-shadow:0 6px 16px rgba(0,0,0,.22)}
+.fh-title h2{margin:0;color:var(--white);font-size:clamp(1.65rem,3vw,2.35rem);font-weight:700;line-height:1.1}
+.fh-title h2 span{display:block;margin-top:3px;color:var(--orange);font-size:clamp(1rem,1.8vw,1.2rem);font-weight:600}
+.fh-desc{margin:4px 0 16px;color:var(--lilac);font-size:1rem;line-height:1.52;max-width:640px}
+.fh-desc strong{color:var(--white)}
+.fh-desc code{padding:2px 6px;border-radius:4px;background:rgba(255,255,255,.12);color:var(--turquoise);font-size:.9em}
+.fh-guilds{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.fh-guild{padding:6px 11px;border-radius:5px;background:rgba(255,255,255,.08);border-left:4px solid var(--turquoise);color:var(--white);font-size:.8rem;font-weight:700}
+.fh-guild.cb{border-left-color:var(--orange)}
+.fh-guild.mer{border-left-color:var(--green)}
+.fh-cta-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.fh-cta{display:inline-flex;align-items:center;gap:8px;padding:13px 24px;border-radius:5px;background:var(--orange);color:var(--violet);font-size:1.02rem;font-weight:800;box-shadow:0 6px 18px rgba(255,140,80,.35);transition:background .15s,transform .15s}
+.featured-hero:hover .fh-cta{background:#FFA06E;transform:translateX(2px)}
+.fh-subnote{color:var(--lilac);font-size:.8rem;font-weight:600}
+
+/* Colonne droite : Télémétrie Live du Cluster 14x14 */
+.fh-radar{padding:16px;border-radius:6px;background:rgba(17,4,40,.58);border:1px solid rgba(104,100,231,.5);backdrop-filter:blur(4px);display:flex;flex-direction:column;gap:12px;height:100%}
+.fh-radar-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-bottom:8px;border-bottom:1px solid rgba(211,211,248,.16);font-size:.76rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--turquoise)}
+.fh-pulse{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);margin-right:5px}
+.fh-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.fh-kpi{padding:8px 6px;border-radius:4px;background:rgba(255,255,255,.07);text-align:center}
+.fh-kpi small{display:block;color:var(--lilac);font-size:.68rem;font-weight:700;text-transform:uppercase}
+.fh-kpi strong{display:block;margin-top:2px;color:var(--white);font-size:1.08rem;font-weight:800}
+.fh-log-box{padding:10px 12px;border-radius:4px;background:rgba(255,255,255,.06);border-left:3px solid var(--orange);font-size:.82rem;line-height:1.4;color:var(--lilac);flex:1;display:flex;flex-direction:column;justify-content:center}
+.fh-log-box b{display:block;margin-bottom:3px;color:var(--white);font-size:.74rem;letter-spacing:.6px;text-transform:uppercase}
+.fh-tags-foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:.74rem;color:var(--lilac);opacity:.9}
+@media(max-width:880px){.featured-hero{grid-template-columns:1fr;padding:20px}}
+
+
+
+/* === ENRICHISSEMENT DU PORTAIL DES 6 MINI-JEUX (v83 — sobre, hiérarchie claire sous le Hero) === */
+.mini-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 18px;
+  padding: 10px 14px;
+  border-radius: 6px;
+  background: var(--bg);
+  border: 1px solid var(--gray);
+}
+.filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.flt-btn {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--gray);
+  background: var(--white);
+  color: var(--violet);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.flt-btn.active {
+  background: var(--violet);
+  color: var(--white);
+  border-color: var(--violet);
+}
+.g-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 10px;
+}
+.g-chip {
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: var(--white);
+  border: 1px solid var(--gray);
+  color: var(--text);
+  font-size: 0.71rem;
+  font-weight: 600;
+}
+.g.sec .g-chip {
+  border-color: rgba(255, 140, 80, 0.35);
+}
+.g[hidden] {
+  display: none !important;
+}
+
+</style>
+</head>
+<body>
+<main class="wrap">
+<div class="topbar-nav"><a class="back-portal" href="paywak/index.html">🐉 Jouer à Donjons &amp; Transactions</a><span style="font-size:.76rem;font-weight:700;color:var(--blue);letter-spacing:1.5px;text-transform:uppercase;">6 Mini-Jeux Métier &amp; Sécurité · + RPG Multijoueur</span></div>
+<header class="intro">
+  <p class="eyebrow">Découverte métier, satire prod &amp; cybersécurité</p>
+  <h1>Les jeux du paiement</h1>
+  <p>Relève les <strong>6 mini-défis rapides (2 à 5 min)</strong> pour maîtriser le cycle d’une transaction, le parcours monétique et la lutte anti-fraude — ou retrouve plus bas l’arène multijoueur <strong>Donjons &amp; Transactions</strong>.</p>
+</header>
+
+<!-- ==================== BARRE DE PROGRESSION DES 6 MINI-JEUX SOLO ==================== -->
+<div class="hub-bar">
+  <div class="hub-prog">
+    <div class="hub-prog-top">
+      <span>🎯 Défis solo rapides : <strong id="hubDoneCount">0 / 6</strong> testés</span>
+      <span id="hubTotalPts" style="color:var(--lilac);font-size:.86rem;"></span>
+    </div>
+    <div class="hub-track"><i id="hubProgFill"></i></div>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <button type="button" class="btn" id="btnRandomGame" style="padding:9px 16px;font-size:.86rem;">🎲 Mini-jeu au hasard</button>
+    <button type="button" class="btn ghost" id="btnResetScores" style="padding:9px 13px;font-size:.82rem;">↺ Effacer records</button>
+  </div>
+</div>
+
+<div class="mini-toolbar" role="region" aria-label="Filtrer les 6 mini-jeux">
+  <div class="filter-pills">
+    <button type="button" class="flt-btn active" data-flt="all">Tous les mini-jeux (6)</button>
+    <button type="button" class="flt-btn" data-flt="cycle">💳 Cycle du paiement (3)</button>
+    <button type="button" class="flt-btn" data-flt="secu">🛡️ Sécurité &amp; Fraude (3)</button>
+  </div>
+  <span style="font-size:.78rem;color:var(--blue);font-weight:700;">💡 Sessions courtes de 2 à 5 min · Records locaux</span>
+</div>
+
+<div class="sec-head" data-sec="cycle">
+  <h2><span>💳</span> Comprendre le cycle du paiement</h2>
+  <span class="sec-pill">3 parcours · INIT → ASYNC</span>
+</div>
+<div class="games" data-sec-grid="cycle">
+  <a class="g" data-cat="cycle" href="ordre-paiement.html">
+    <div>
+      <div class="g-top"><span class="g-ico">🧩</span><span class="slot-rec"></span></div>
+      <b>Remets le paiement dans l’ordre</b>
+      <p>Range chronologiquement les étapes d’un paiement en ligne, en magasin et APM sans tomber dans les cartes pièges.</p>
+      <div class="g-meta-row"><span class="g-chip">⏱️ ~3 min</span><span class="g-chip">🎯 Autorisé / Capturé / Versé</span></div>
+    </div>
+    <div class="g-foot">
+      <small>3 niveaux · 12 pièges · Standard / Expert</small>
+      <span class="play-cta">Jouer →</span>
+    </div>
+  </a>
+
+  <a class="g" data-cat="cycle" href="labyrinthe-paiement.html">
+    <div>
+      <div class="g-top"><span class="g-ico">🧭</span><span class="slot-rec"></span></div>
+      <b>Le labyrinthe du paiement</b>
+      <p>Guide une transaction étape par étape à travers le labyrinthe et gagne du temps en répondant aux quiz métier.</p>
+      <div class="g-meta-row"><span class="g-chip">⏱️ ~3 min</span><span class="g-chip">🧭 6 grilles · 45 questions</span></div>
+    </div>
+    <div class="g-foot">
+      <small>Online · Terminal · APM · Chrono serré</small>
+      <span class="play-cta">Jouer →</span>
+    </div>
+  </a>
+
+  <a class="g" data-cat="cycle" href="casse-briques-paiement.html">
+    <div>
+      <div class="g-top"><span class="g-ico">🧱</span><span class="slot-rec"></span></div>
+      <b>Le casse-briques du paiement</b>
+      <p>Déverrouille et casse les 5 phases du paiement dans l’ordre, active l’équipe Xploit et valide chaque étape.</p>
+      <div class="g-meta-row"><span class="g-chip">⏱️ ~5 min</span><span class="g-chip">⚡ Briques spéciales &amp; Quiz</span></div>
+    </div>
+    <div class="g-foot">
+      <small>INIT → RISK → AUTH → FIN → ASYNC</small>
+      <span class="play-cta">Jouer →</span>
+    </div>
+  </a>
+</div>
+
+<div class="sec-head" data-sec="secu">
+  <h2><span>🛡️</span> Déjouer la fraude &amp; les cyberattaques</h2>
+  <span class="sec-pill orange">3 défis sécurité</span>
+</div>
+<div class="games" data-sec-grid="secu">
+  <a class="g sec" data-cat="secu" href="arnaque-ou-pas.html">
+    <div>
+      <div class="g-top"><span class="g-ico">🎣</span><span class="slot-rec"></span></div>
+      <b>Arnaque ou pas ?</b>
+      <p>Clique sur les indices suspects cachés dans des SMS, e-mails, appels ou QR codes avant de rendre ton verdict.</p>
+      <div class="g-meta-row"><span class="g-chip">⏱️ ~4 min</span><span class="g-chip">🎣 Phishing &amp; Quishing</span></div>
+    </div>
+    <div class="g-foot">
+      <small>8 cas tirés parmi 16 scénarios</small>
+      <span class="play-cta">Jouer →</span>
+    </div>
+  </a>
+
+  <a class="g sec" data-cat="secu" href="chasseur-fraudes.html">
+    <div>
+      <div class="g-top"><span class="g-ico">🔎</span><span class="slot-rec"></span></div>
+      <b>Chasseur de fraudes</b>
+      <p>Incarne le moteur de risque : accepte les vrais clients, déclenche le 3-D Secure ou bloque les fraudeurs à temps.</p>
+      <div class="g-meta-row"><span class="g-chip">⏱️ ~3 min</span><span class="g-chip">⚖️ Faux positifs vs Fraude</span></div>
+    </div>
+    <div class="g-foot">
+      <small>26 cas · 3 cadences (10 s / 6,5 s / 4,5 s)</small>
+      <span class="play-cta">Jouer →</span>
+    </div>
+  </a>
+
+  <a class="g sec" data-cat="secu" href="defends-le-serveur.html">
+    <div>
+      <div class="g-top"><span class="g-ico">🛡️</span><span class="slot-rec"></span></div>
+      <b>Défends le serveur</b>
+      <p>Déploie et améliore en Niveau 2 ★ tes pare-feux, limites, chiffrement et 3-D Secure face aux vagues d’attaques.</p>
+      <div class="g-meta-row"><span class="g-chip">⏱️ ~5 min</span><span class="g-chip">🛡️ DDoS · Carding · Espions</span></div>
+    </div>
+    <div class="g-foot">
+      <small>3 difficultés · ★ Niv.2 &amp; Mode Infini</small>
+      <span class="play-cta">Jouer →</span>
+    </div>
+  </a>
+</div>
+
+<!-- ==================== BONUS MULTIJOUEUR ASYNCHRONE EN BAS DE PAGE ==================== -->
+<div class="sec-head" data-sec="rpg" style="margin-top:34px;">
+  <h2><span>🐉</span> Prolonger l’aventure en multijoueur</h2>
+  <span class="sec-pill orange">Arène 20×20 · Tour par tour</span>
+</div>
+<a class="featured-hero" href="paywak/index.html" aria-label="Jouer à Donjons et Transactions — La Jungle de la Prod">
+  <div class="fh-left">
+    <div>
+      <div class="fh-badges">
+        <span class="fh-kicker">⚔️ Grand Jeu Vedette · Multijoueur</span>
+        <span class="fh-async">⚡ Tour par tour asynchrone · +1 PA / 15 min</span>
+      </div>
+      <div class="fh-title">
+        <span class="fh-dragon">🐉</span>
+        <h2>Donjons &amp; Transactions<span>La Jungle de la Prod — Arène 20×20 · Transaction Quest v72</span></h2>
+      </div>
+      <p class="fh-desc">
+        Déploie ton agent sans inscription lourde, fouille <code>/var/log</code> pour dénicher un <strong>TPE en fonte de 1998</strong>, un <strong>Webhook en boucle infinie</strong> ou le mythique <strong>CSV de Réconciliation juste au centime</strong>, et fais tomber les autres joueurs en <strong>Erreur 500</strong> !
+      </p>
+      <div class="fh-guilds">
+        <span class="fh-guild">🛡️ Gardiens du Run</span>
+        <span class="fh-guild cb">🏴‍☠️ Syndicat du Chargeback</span>
+        <span class="fh-guild mer">💼 Marchands Pressés</span>
+      </div>
+    </div>
+    <div class="fh-cta-row">
+      <span class="fh-cta" id="pwHeroCta">🚀 Entrer dans la Jungle de la Prod →</span>
+      <span class="fh-subnote" id="pwHeroSub">Jouable sur mobile &amp; PC · Sauvegarde serveur temps réel</span>
+    </div>
+  </div>
+
+  <div class="fh-right">
+    <div class="fh-radar">
+      <div class="fh-radar-head">
+        <span><i class="fh-pulse"></i>Cluster Prod 20×20</span>
+        <span id="pwLiveCount">En ligne</span>
+      </div>
+      <div class="fh-kpis">
+        <div class="fh-kpi"><small>🛡️ Run</small><strong id="pwStatRun">—</strong></div>
+        <div class="fh-kpi"><small>🏴‍☠️ Chargeback</small><strong id="pwStatCb">—</strong></div>
+        <div class="fh-kpi"><small>💼 Marchands</small><strong id="pwStatMer">—</strong></div>
+      </div>
+      <div class="fh-log-box">
+        <b>💬 Dernière brève #incidents-prod</b>
+        <span id="pwLatestLog">« Qui a mergé sur master un vendredi à 17h55 ?! » — Jean-Michel-Astreinte</span>
+      </div>
+      <div class="fh-tags-foot">
+        <span>📦 33 reliques &amp; modules métier</span>
+        <span>🏪 Distributeur IT</span>
+        <span>🏆 Grades N1 → N15</span>
+      </div>
+    </div>
+  </div>
+</a>
+</main>
+
+<script>
+(()=>{
+  const KEYS=[
+    ['ordre-paiement.html','ordre-paiement-best'],
+    ['labyrinthe-paiement.html','labyrinthe-paiement-best'],
+    ['casse-briques-paiement.html','briques-paiement-best'],
+    ['arnaque-ou-pas.html','phishing-best'],
+    ['chasseur-fraudes.html','chasseur-fraudes-best'],
+    ['defends-le-serveur.html','defense-serveur-best']
+  ];
+  function renderRecords(){
+    let done=0,sum=0;
+    KEYS.forEach(([href,key])=>{
+      const v=+(localStorage.getItem(key)||0);
+      const card=document.querySelector('a.g[href="'+href+'"]');
+      const slot=card?card.querySelector('.slot-rec'):null;
+      if(slot)slot.innerHTML='';
+      if(v>0){
+        done++;sum+=v;
+        if(slot){
+          const sp=document.createElement('span');
+          sp.className='rec-pill';
+          sp.textContent='🏆 '+v+' pts';
+          slot.appendChild(sp);
+        }
+      }
+    });
+    const dc=document.getElementById('hubDoneCount');
+    const tp=document.getElementById('hubTotalPts');
+    const pf=document.getElementById('hubProgFill');
+    if(dc)dc.textContent=done+' / 6';
+    if(tp)tp.textContent=sum>0?('· Cumul des records : '+sum+' pts'):'';
+    if(pf)pf.style.width=Math.round((done/KEYS.length)*100)+'%';
+  }
+
+  /* Personnalisation du bouton Hero si le joueur a déjà créé son Agent + Télémétrie Live */
+  try {
+    const saved=JSON.parse(localStorage.getItem('pw_prod_cred_v1')||'null');
+    if(saved&&saved.name){
+      const cta=document.getElementById('pwHeroCta');
+      if(cta)cta.textContent='🔑 Reprendre avec '+saved.name+' →';
+    }
+  } catch(e){}
+
+  const REMOTE_API_CANDIDATES = [
+    'https://bernard.sylvain.pages-perso.free.fr/jeux/paywak/api.php',
+    'https://bernard-sylvain.pages-perso.free.fr/jeux/paywak/api.php',
+    'http://bernard.sylvain.free.fr/jeux/paywak/api.php',
+    'paywak/api.php'
+  ];
+
+  async function fetchRemoteHubState(){
+    const saved = localStorage.getItem('pw_remote_api_url_v1');
+    const list = saved ? [saved, ...REMOTE_API_CANDIDATES] : REMOTE_API_CANDIDATES;
+    for (let i = 0; i < list.length; i++) {
+      const u = list[i];
+      if (window.location.protocol === 'file:' && u.indexOf('http') !== 0) continue;
+      try {
+        const r = await fetch(u + '?action=state&_=' + Date.now(), { cache: 'no-store', mode: 'cors' });
+        if (!r.ok) continue;
+        const txt = (await r.text()).trim();
+        if (!txt || txt.charAt(0) !== '{') continue;
+        const d = JSON.parse(txt);
+        if (d && d.ok && Array.isArray(d.players)) return d;
+      } catch (e) {}
+    }
+    return null;
+  }
+
+  async function loadPaywakTelemetry(){
+    try {
+      const d = await fetchRemoteHubState();
+      if (!d) {
+        if (window.location.protocol === 'file:') {
+          document.getElementById('pwLiveCount').textContent='4 agents (Démo)';
+          document.getElementById('pwStatRun').textContent='2';
+          document.getElementById('pwStatCb').textContent='1';
+          document.getElementById('pwStatMer').textContent='1';
+        }
+        return;
+      }
+      if(!d||!d.ok||!Array.isArray(d.players))return;
+      const c={run:0,chargeback:0,marchand:0},ko={run:0,chargeback:0,marchand:0};
+      d.players.forEach(p=>{
+        if(c[p.camp]!==undefined){c[p.camp]++;ko[p.camp]+=(p.kills||0)}
+      });
+      const lc=document.getElementById('pwLiveCount');
+      if(lc)lc.textContent=d.players.length+' agents actifs';
+      document.getElementById('pwStatRun').textContent=c.run+' ('+ko.run+' KO)';
+      document.getElementById('pwStatCb').textContent=c.chargeback+' ('+ko.chargeback+' KO)';
+      document.getElementById('pwStatMer').textContent=c.marchand+' ('+ko.marchand+' KO)';
+      if(Array.isArray(d.logs)&&d.logs.length){
+        const lg=document.getElementById('pwLatestLog');
+        if(lg)lg.textContent=d.logs[0].text;
+      }
+    } catch(e){}
+  }
+
+  document.getElementById('btnRandomGame')?.addEventListener('click',()=>{
+    const pick=KEYS[Math.floor(Math.random()*KEYS.length)][0];
+    window.location.href=pick;
+  });
+  document.getElementById('btnResetScores')?.addEventListener('click',()=>{
+    if(!window.confirm('Réinitialiser tous les records locaux des 6 mini-jeux ?'))return;
+    KEYS.forEach(([,k])=>localStorage.removeItem(k));
+    renderRecords();
+  });
+  document.querySelectorAll('.flt-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const f = btn.dataset.flt || 'all';
+      document.querySelectorAll('.flt-btn').forEach(b => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('a.g[data-cat]').forEach(card => {
+        card.hidden = (f !== 'all' && card.dataset.cat !== f);
+      });
+      ['cycle', 'secu'].forEach(secKey => {
+        const showSec = (f === 'all' || f === secKey);
+        const h = document.querySelector('[data-sec="' + secKey + '"]');
+        const g = document.querySelector('[data-sec-grid="' + secKey + '"]');
+        if (h) h.hidden = !showSec;
+        if (g) g.hidden = !showSec;
+      });
+    });
+  });
+  renderRecords();
+  loadPaywakTelemetry();
+})();
+</script>
+</body>
+</html>
